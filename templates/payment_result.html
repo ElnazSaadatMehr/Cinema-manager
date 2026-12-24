@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{L('پرداخت','Payment')}} · {{payment.PaymentStatus|tr}}{% endblock %}
+{% block extra_css %}{% if payment.PaymentStatus=='Pending' %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block content %}
+{% set p=payment %}
+<div class="success-container"><div class="success-card ticket-status-{{p.PaymentStatus|lower}}">
+    {% if p.PaymentStatus=='Paid' %}
+        <h1>{{L('پرداخت موفق','Payment successful')}}</h1>
+        <p>{{L('پرداخت شما ثبت شد.','Your payment was recorded.')}}</p>
+    {% elif p.PaymentStatus=='Failed' %}
+        <h1>{{L('پرداخت ناموفق','Payment failed')}}</h1>
+        <p>{{failure_text|tr}}</p>
+        <p>{{L('مبلغی دریافت نشد و صندلی آزاد شد.','Nothing was charged and your seat has been released.')}}</p>
+    {% else %}
+        <h1>{{L('پرداخت در حال بررسی است','Payment is being processed')}}</h1>
+        <p>{{L('صفحه خودکار تازه می‌شود. مهلت پرداخت','Auto-refresh is on. Payment timeout')}}: {{pending_minutes|num}} {{L('دقیقه','minutes')}}</p>
+    {% endif %}
+    {% if p.Reference.startswith('SIM-') %}<div class="sim-banner">{{L('نتیجهٔ این پرداخت آزمایشی تصادفی است و ارتباطی با بانک یا پول واقعی ندارد.','Simulation. This is not a decision of any bank. No real money was involved.')}}</div>{% endif %}
+    <div class="detail-box">
+        <h3 class="text-gold">{{L('جزئیات پرداخت','Payment Details')}}</h3>
+        <div class="detail-grid">
+        {% for label,value in [(L('پیگیری','Reference'),p.Reference),(L('وضعیت','Status'),p.PaymentStatus|tr),
+            (L('مبلغ','Amount'),p.Amount|toman),(L('روش','Method'),(p.Method or '—')|tr),
+            (L('شروع','Started'),p.PaymentDate|localdate),(L('پایان','Finished'),p.CompletedDate|localdate),
+            (L('فیلم','Movie'),p.Title),(L('سینما','Cinema'),p.CinemaName),(L('سالن','Hall'),p.HallNumber|num),
+            (L('سانس','Showtime'),(p.ShowDate|localdate)~' · '~(p.StartTime|hhmm)),
+            (L('ردیف','Row'),p.RowNo|num),(L('صندلی','Seat'),p.SeatNo|num)] %}
+            <div><strong class="text-muted">{{label}}</strong><br><bdi>{{value}}</bdi></div>
+        {% endfor %}
+        </div>
+    </div>
+    <div class="action-grid">
+        <a href="{{url_for('ticket_page',ticket_id=p.TicketID)}}" class="btn btn-primary">{{L('مشاهدهٔ بلیت','View ticket')}}</a>
+        <a href="/my_tickets" class="btn btn-secondary">{{L('بلیت‌های من','My Tickets')}}</a>
+        <a href="/" class="btn btn-success">{{L('فیلم‌ها','Browse Movies')}}</a>
+    </div>
+</div></div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/main.js"></script>{% endblock %}

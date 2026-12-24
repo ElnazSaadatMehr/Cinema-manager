@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}{{L('فیلم‌ها | سینما آنلاین','Movies | CinemaOnline')}}{% endblock %}
+{% block content %}
+<div class="container" style="padding-block:2rem">
+    <header class="text-center mb-1">
+        <h1 class="text-gold">{{L('فیلم‌های روی پرده و اکران‌های آینده','Available Movies')}}</h1>
+        <p class="text-muted">{{L('برای مقایسهٔ قیمت و ظرفیت سالن‌ها به بخش فیلم و سانس بروید.','Discover and book tickets for the latest films')}}</p>
+    </header>
+    {% for m in movies if m.BannerURL %}{% if loop.first %}<a href="/movie/{{m.FilmID}}"><img src="{{m.BannerURL}}" alt="{{m.Title}}" style="width:100%;max-height:370px;object-fit:cover;border-radius:20px"></a>{% endif %}{% endfor %}
+    {% if suggestions %}<div class="panel">{{L('پیشنهاد بر اساس خرید شما','Based on your purchases')}}: {% for m in suggestions %}<a href="/movie/{{m.FilmID}}"><bdi>{{m.Title}}</bdi></a> · {% endfor %}</div>{% endif %}
+    <div class="search-section">
+        <form action="/" method="get" class="search-form">
+            <input type="search" name="search" class="form-control search-input" placeholder="{{L('جست‌وجوی عنوان فیلم','Search by title')}}" value="{{current_search or ''}}">
+            <select name="genre" class="form-control search-genre">
+                <option value="">{{L('همهٔ ژانرها','All genres')}}</option>
+                {% for genre in genres %}<option value="{{genre}}" {{'selected' if genre==current_genre}}>{{genre|tr}}</option>{% endfor %}
+            </select>
+            <div class="search-actions">
+                <button class="btn btn-primary">{{L('جست‌وجو','Search')}}</button>
+                {% if current_search or current_genre %}<a href="/" class="btn btn-secondary">{{L('پاک کردن','Clear')}}</a>{% endif %}
+            </div>
+        </form>
+    </div>
+    <div class="movies-container">
+    {% for movie in movies %}
+        {% set title=L(movie.PersianTitle or movie.Title,movie.Title) %}
+        <article class="movie-card">
+            <div class="movie-poster">
+                {% if movie.PosterURL %}<img src="{{movie.PosterURL}}" alt="{{title}}">{% else %}
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 7h5M2 12h20M2 17h5M17 7h5M17 17h5"/></svg>
+                {% endif %}
+            </div>
+            <div class="movie-info">
+                <a href="/movie/{{movie.FilmID}}"><h3><bdi>{{title}}</bdi></h3>{{L('جزئیات و سانس‌ها','Details & showtimes')}}</a>
+                {% if movie.Stars %}★ {{movie.Stars|round(1)|num}} / {{10|num}}{% endif %}
+                {% if movie.MinPrice %}{{L('از','From')}} {{movie.MinPrice|toman}}{% endif %}
+                <div class="movie-meta">
+                    <div class="movie-meta-row">◷ {{movie.DurationMin|num}} {{L('دقیقه','min')}}</div>
+                    <div class="movie-meta-row">{{L('ردهٔ سنی','Age rating')}}: <bdi>{{movie.AgeRating or '—'}}</bdi></div>
+                    {% if movie.Director %}<div class="movie-meta-row">{{L('کارگردان','Director')}}: <bdi>{{movie.Director}}</bdi></div>{% endif %}
+                </div>
+                {% if movie.Genre %}<div class="genre-tags">{% for genre in movie.Genre.split(', ') %}<span class="genre-tag">{{genre|tr}}</span>{% endfor %}</div>{% endif %}
+            </div>
+            <div class="booking-section">
+                {% if movie.MovieStatus=='ComingSoon' %}{{L('به‌زودی','Coming soon')}}
+                {% elif session.username %}<button class="btn btn-book btn-lg" data-film-id="{{movie.FilmID}}" data-movie-title="{{title}}">{{L('رزرو بلیت','Book Ticket')}}</button>
+                {% else %}<a class="btn btn-primary btn-lg" href="/login_page">{{L('ورود برای خرید','Login to Book')}}</a>{% endif %}
+            </div>
+        </article>
+    {% else %}
+        <div class="card text-center">{{L('فیلمی پیدا نشد.','No movies found.')}} <a href="/">{{L('همهٔ فیلم‌ها','All movies')}}</a></div>
+    {% endfor %}
+    </div>
+</div>
+{% if session.username %}
+<dialog id="bookingModal" aria-labelledby="modalMovieTitle">
+    <header class="booking-head"><h2 id="modalMovieTitle"></h2>
+        <button type="button" id="dismiss" aria-label="{{L('بستن','Close')}}">×</button>
+    </header>
+    <form id="adjacentOnly" onsubmit="return false"></form>
+    <form method="post" action="/book" id="bookingForm">
+        {{token()}}
+        <input type="hidden" name="seats_json" id="hiddenSeatsJson">
+        {% for k in ['cinema_id','hall_number','show_date','start_time'] %}<input type="hidden" name="{{k}}">{% endfor %}
+        <button type="button" id="calendarToggle" aria-expanded="false" aria-controls="calendar">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg>
+            <span id="dateText">{{L('انتخاب تاریخ سانس','Select date')}}</span>
+        </button>
+        <section id="calendar" hidden>
+            <div class="booking-head">
+                <button type="button" id="prevMonth">{{L('ماه قبل','Previous')}}</button>
+                <strong id="monthName" aria-live="polite"></strong>
+                <button type="button" id="nextMonth">{{L('ماه بعد','Next')}}</button>
+            </div>
+            <div id="days"></div>
+        </section>
+        <div id="sessions"></div>
+        <p id="bookingMessage" role="status"></p>
+        <div id="seatStage" hidden>
+            <div id="seatMapContainer"></div>
+            <div class="line adjacent">
+                <label>{{L('تعداد صندلی','Seats')}} <input type="number" id="adjacent" form="adjacentOnly" min="1" max="{{max_seats}}" value="{{[2,max_seats]|min}}"></label>
+                <button type="button" class="btn btn-secondary" id="pickTogether" aria-controls="zone" aria-expanded="false">{{L('انتخاب کنار هم','Find adjacent seats')}}</button>
+            </div>
+            <fieldset id="zone" hidden>
+                <legend>{{L('آیا صندلی VIP می‌خواهید؟','Would you like VIP seats?')}}</legend>
+                <button type="button" class="btn btn-primary" data-zone="vip">{{L('بله، صندلی VIP','Yes, VIP seats')}}</button>
+                <button type="button" class="btn btn-secondary" data-zone="normal">{{L('خیر، صندلی معمولی','No, regular seats')}}</button>
+            </fieldset>
+            <p id="seatWarning" role="alert"></p>
+            <div class="seat-selection-info" id="seatSelectionInfo" aria-live="polite"></div>
+            <div class="shop">
+                <select name="mode" aria-label="{{L('روش پرداخت','Payment method')}}"><option value="Online">{{L('آنلاین · ۱۰ دقیقه','Online · 10 minutes')}}</option><option value="Cash">{{L('پرداخت حضوری','At the counter')}}</option></select>
+                <select name="snack" aria-label="{{L('خوراکی','Snack')}}"><option value="">{{L('بدون خوراکی','No snacks')}}</option>{% for s,p in snacks.items() %}<option value="{{s}}">{{s|tr}} {{p|toman}}</option>{% endfor %}</select>
+                <input name="gift" placeholder="{{L('نام کاربری گیرندهٔ هدیه','Gift recipient username')}}">
+                <input name="coupon" placeholder="{{L('کد تخفیف','Discount code')}}">
+            </div>
+        </div>
+        <div class="line">
+            <button type="submit" class="btn btn-book" id="confirmBtn" disabled>{{L('رزرو و مشاهدهٔ سفارش','Confirm booking')}}</button>
+            <button type="button" id="cancelBooking" class="btn btn-secondary">{{L('انصراف','Cancel')}}</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script src="/static/js/main.js"></script>
+{% if session.username %}<script src="/static/js/booking.js" defer></script>{% endif %}
+{% endblock %}

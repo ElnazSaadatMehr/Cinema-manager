@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}<section class="panel">
+<h1>{{L('راهنما و تماس با پشتیبانی','Help & contact')}}</h1>
+<details open><summary>{{L('مهلت خرید چقدر است؟','How long is my reservation held?')}}</summary>
+{{L('رزرو آنلاین تا ۱۰ دقیقه یا شروع فیلم، هر کدام زودتر باشد. برای پرداخت نقدی مهلت درج‌شده در سفارش را ببینید. همهٔ پرداخت‌ها آزمایشی هستند.','Online reservations expire after ten minutes or at showtime, whichever comes first. See your order for the cash deadline. All payments are simulated.')}}</details>
+<details open><summary>{{L('چطور بلیت را پس بدهم؟','How can I get a refund?')}}</summary>
+{{L('در حساب، سفارش را باز کنید. استرداد هر بلیت به کیف پول خریدار است: با حداقل ۲۴ ساعت فاصله ۱۰۰٪، از ۶ ساعت ۹۰٪، از ۲ ساعت ۷۰٪ و نزدیک‌تر از آن غیرقابل استرداد است. برای سانس لغوشده استرداد کامل است.','Open the order in your account. Refunds go to the buyer’s wallet: 100% at least 24 hours before the show, 90% from six hours, 70% from two hours and no refund after that. Cancelled shows qualify for a full refund.')}}</details>
+<details><summary>{{L('بلیت را کجا پیدا کنم؟','Where is my ticket?')}}</summary>
+{{L('از بخش سفارش‌ها، فایل یا رمز تصویری هر بلیت را دریافت کنید. هدیه در حساب گیرنده نیز نمایش داده می‌شود.','Download your PDF or QR code from Orders. Gift tickets also appear in the recipient’s account.')}}</details>
+{% if session.username %}
+<form method="post">{{token()}}{% if admin %}<input required name="target" placeholder="{{L('نام کاربری مشتری','Customer username')}}">{% endif %}<textarea name="body" maxlength="1000" required placeholder="{{L('پیام','Message')}}"></textarea><button>{{L('ارسال','Send')}}</button></form>
+{% for m in messages %}<article><bdi>{{m.Username}}</bdi> · <bdi>{{m.Author}}</bdi>: <bdi>{{m.Body}}</bdi> · {{m.CreatedAt|localdate}}</article>{% endfor %}
+{% else %}<a href="/login_page">{{L('ورود برای گفت‌وگو','Sign in to chat')}}</a>{% endif %}
+</section>{% endblock %}

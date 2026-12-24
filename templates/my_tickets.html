@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{L('بلیت‌های من','My Tickets')}}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+    <div class="text-center mb-1">
+        <h1 class="text-gold">🎫 {{L('بلیت‌های من','My Tickets')}}</h1>
+        <p class="text-muted">{{L('برای دیدن شماره، پرداخت، چاپ یا لغو، بلیت را باز کنید.','Open a ticket to see its number, pay, print or cancel.')}}</p>
+    </div>
+
+    <div class="card">
+        {% if tickets %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>🎬 {{L('فیلم','Movie')}}</th>
+                        <th>🏢 {{L('سینما','Cinema')}}</th>
+                        <th>📅 {{L('سانس','Showtime')}}</th>
+                        <th>🪑 {{L('صندلی','Seat')}}</th>
+                        <th>📊 {{L('وضعیت','Status')}}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in tickets %}
+                    <tr>
+                        <td style="font-weight: 600; color: var(--text-light);">{{ t.Title }}</td>
+                        <td><bdi>{{ t.CinemaName }}</bdi><br><small class="text-muted">{{L('سالن','Hall')}} {{ t.HallNumber|num }}</small></td>
+                        <td>
+                            <div style="font-weight: 500;">{{ t.ShowDate|localdate }}</div>
+                            <small style="color: var(--text-muted);">{{ t.StartTime|hhmm }}</small>
+                        </td>
+                        <td>{{L('ردیف','Row')}} {{ t.RowNo|num }} · {{L('صندلی','Seat')}} {{ t.SeatNo|num }}</td>
+                        <td>
+                            <span class="status-badge status-{{ t.TicketStatus|lower }}">
+                                {% if t.TicketStatus == 'Paid' %}✅{% elif t.TicketStatus == 'Reserved' %}⏳{% elif t.TicketStatus == 'Pending' %}🔄{% else %}❌{% endif %}
+                                {{ (t.ReleasedAs or ('Used' if t.CheckedAt else t.TicketStatus))|tr }}
+                            </span>
+                        </td>
+                        <td><a href="{{ url_for('ticket_page', ticket_id=t.TicketID) }}" class="btn btn-primary btn-sm">{{L('مشاهده','Open')}}</a> {% if t.OrderID %}<a href="/order/{{t.OrderID}}">{{L('سفارش','Order')}}</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🎭</div>
+            <h3 class="text-muted">{{L('هنوز بلیتی ندارید','No tickets yet')}}</h3>
+            <p class="text-muted">{{L('فیلمی انتخاب کنید و اولین صندلی را رزرو کنید.','Pick a movie and book your first seat.')}}</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">{{L('مشاهدهٔ فیلم‌ها','Browse Movies')}}</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

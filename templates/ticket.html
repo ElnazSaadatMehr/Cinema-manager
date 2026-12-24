@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{L('بلیت','Ticket')}} · {{ticket.Title}}{% endblock %}
+{% block content %}
+{% set t=ticket %}
+{% set own=session.username==t.Username %}
+{% set state=t.ReleasedAs or ('Used' if t.CheckedAt else t.TicketStatus) %}
+<div class="success-container">
+<article class="success-card ticket-status-{{t.TicketStatus|lower}}">
+    {% if t.Cancelled %}
+    <h1>{{L('سانس لغو شده','Show cancelled')}}</h1>
+    {% elif t.TicketStatus=='Paid' %}
+    <h1 class="text-gold">{{L('بلیت پرداخت شده','Ticket paid')}}</h1>
+    <p>{{L('صندلی شما تأیید شده است.','Your seat is confirmed.')}}</p>
+    {% if t.CheckedAt %}<p>{{L('زمان ورود','Checked in')}}: {{t.CheckedAt|localdate}}</p>{% endif %}
+    {% elif t.TicketStatus=='Reserved' %}
+    <h1>{{L('صندلی رزرو شده','Seat reserved')}}</h1>
+    {% if t.OrderID %}<p>{{L('برای پرداخت، سفارش را باز کنید.','Open your order to pay.')}}</p>
+    {% elif can_pay %}<p>{{L('پرداخت آزمایشی یا پرداخت حضوری در سینما','Pay online (simulation) or at the cinema counter.')}}</p>
+    {% else %}<p>{{L('پرداخت حضوری در گیشهٔ سینما','Pay at the cinema counter.')}}</p>{% endif %}
+    {% elif t.TicketStatus=='Pending' %}
+    <h1>{{L('پرداخت در حال انجام است','Payment in progress')}}</h1>
+    <p>{{L('مهلت پرداخت','Payment timeout')}}: {{pending_minutes|num}} {{L('دقیقه','minutes')}}</p>
+    {% else %}
+    <h1>{{L('رزرو فعال نیست','Booking not active')}}</h1>
+    <p>{{L('صندلی آزاد شده است.','The seat has been released.')}}</p>
+    {% endif %}
+    <div class="detail-box">
+        <h3 class="text-gold">{{L('جزئیات بلیت','Booking Details')}}</h3>
+        <div class="detail-grid">
+        {% for label,value in [(L('فیلم','Movie'),t.Title),(L('خریدار','Customer'),t.Username),
+            (L('سینما','Cinema'),t.CinemaName),(L('سالن','Hall'),t.HallNumber|num),
+            (L('ردیف','Row'),t.RowNo|num),(L('صندلی','Seat'),t.SeatNo|num),
+            (L('تاریخ','Date'),t.ShowDate|localdate),(L('ساعت','Time'),t.StartTime|hhmm),
+            (L('قیمت','Price'),t.Price|toman),(L('وضعیت','Status'),state|tr)] %}
+            <div><strong class="text-muted">{{label}}</strong><br><bdi>{{value}}</bdi></div>
+        {% endfor %}
+        </div>
+        {% if t.PaymentRef %}<a class="text-gold" href="{{url_for('payment_result',reference=t.PaymentRef)}}">{{L('پیگیری پرداخت','Payment')}}: <bdi>{{t.PaymentRef}}</bdi></a>{% endif %}
+    </div>
+    <h3>{{L('شمارهٔ بلیت','Ticket ID')}}</h3>
+    <p class="table-id">{{t.TicketID}}</p>
+    {% if t.TicketStatus=='Paid' and not t.Cancelled %}
+        {% if own %}<img style="margin:1rem auto" width="175" src="/pass/{{t.TicketID}}/png" alt="{{L('رمز تصویری بلیت','QR code')}}">
+        <div class="line"><a href="/pass/{{t.TicketID}}/pdf">{{L('دریافت بلیت','Download PDF')}}</a>
+        <a href="/pass/{{t.TicketID}}/ics">{{L('افزودن به تقویم','Add to calendar')}}</a></div>{% endif %}
+        <p>{{L('۱۵ دقیقه زودتر حاضر شوید و بلیت را در ورودی نشان دهید.','Arrive 15 minutes early and present your ticket at the entrance.')}}</p>
+    {% else %}<p>{{L('این شماره برای ورود معتبر نیست.','This number is not valid for entry.')}}</p>{% endif %}
+    {% if can_pay %}<div class="sim-banner">{{L('پرداخت صرفاً آزمایشی است. اطلاعات کارت یا پول واقعی دریافت نمی‌شود.','Simulation only. No real money or card details are involved.')}}</div>{% endif %}
+    <div class="action-grid">
+        {% if t.OrderID %}<a class="btn btn-primary" href="/order/{{t.OrderID}}">{{L('سفارش، پرداخت و استرداد','Order, payment & refund')}}</a>{% endif %}
+        {% if own and t.TicketStatus=='Paid' and not t.OrderID and not t.CheckedAt %}
+        <form method="post" action="/refund/{{t.TicketID}}">{{token()}}<button class="btn btn-secondary">{{L('استرداد به کیف پول','Refund to wallet')}}</button></form>{% endif %}
+        {% if can_pay %}<form action="{{url_for('pay',ticket_id=t.TicketID)}}" method="post">{{token()}}<button class="btn btn-success">{{L('پرداخت آنلاین آزمایشی','Pay online (simulation)')}}</button></form>{% endif %}
+        {% if t.TicketStatus in ('Paid','Reserved','Pending') and not t.Cancelled %}
+        <button onclick="window.print()" class="btn btn-secondary">{{L('چاپ بلیت','Print Ticket')}}</button>{% endif %}
+        {% if can_cancel %}<form action="{{url_for('cancel_ticket',ticket_id=t.TicketID)}}" method="post" onsubmit="return confirm('{{L('رزرو لغو و صندلی آزاد شود؟','Cancel this reservation and release the seat?')}}')">
+            {{token()}}<button class="btn btn-danger">{{L('لغو رزرو','Cancel reservation')}}</button></form>{% endif %}
+        <a href="/my_tickets" class="btn btn-secondary">{{L('بلیت‌های من','My Tickets')}}</a>
+        <a href="/" class="btn btn-primary">{{L('رزرو بلیت دیگر','Book More Tickets')}}</a>
+        {% if is_staff %}<a href="/dashboard" class="btn btn-success">{{L('داشبورد','View Dashboard')}}</a>{% endif %}
+    </div>
+</article>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/main.js"></script>{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{L('داشبورد کارکنان','Staff Dashboard')}}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+    <!-- Dashboard Header -->
+    <div class="text-center mb-1">
+        <h1 class="text-gold">📊 {{L('داشبورد کارکنان','Staff Dashboard')}}</h1>
+        <p class="text-muted">{{L('مدیریت رزروها و بررسی عملکرد سینما','Manage bookings and monitor cinema operations')}}</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    {% if stats %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div class="card text-center" style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: var(--text-light);">
+            <h2 style="color: var(--accent-gold); margin-bottom: 0.5rem;">{{ stats.total_tickets }}</h2>
+            <p>🎫 {{L('کل بلیت‌ها','Total Tickets')}}</p>
+        </div>
+        <div class="card text-center" style="background: linear-gradient(135deg, var(--success-color), #219a52); color: var(--text-light);">
+            <h2 style="color: var(--text-light); margin-bottom: 0.5rem;">{{ stats.paid_tickets }}</h2>
+            <p>✅ {{L('بلیت‌های پرداخت‌شده','Paid Tickets')}}</p>
+        </div>
+        <div class="card text-center" style="background: linear-gradient(135deg, var(--warning-color), #e67e22); color: var(--text-light);">
+            <h2 style="color: var(--text-light); margin-bottom: 0.5rem;">{{ stats.reserved_tickets }}</h2>
+            <p>⏳ {{L('بلیت‌های رزرو شده','Reserved Tickets')}}</p>
+        </div>
+        <div class="card text-center" style="background: linear-gradient(135deg, var(--info-color), #2c80b4); color: var(--text-light);">
+            <h2 style="color: var(--text-light); margin-bottom: 0.5rem;">{{ stats.pending_tickets }}</h2>
+            <p>🔄 {{L('پرداخت در حال انجام','Payment in Progress')}}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="card mb-1">
+        <h3 class="text-gold mb-1">🔧 {{L('دسترسی سریع','Quick Actions')}}</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <button class="btn btn-primary" onclick="refreshPage(this)">
+                🔄 {{L('تازه‌سازی','Refresh Data')}}
+            </button>
+            <a href="{{ url_for('export_bookings_csv') }}" class="btn btn-secondary">
+                📊 {{L('خروجی همهٔ رزروها','Export CSV (all bookings)')}}
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-success">
+                🎬 {{L('مشاهدهٔ فیلم‌ها','View Movies')}}
+            </a>
+        </div>
+        <p class="text-muted" style="margin: 1rem 0 0; font-size: 0.85rem;">
+            {{L('این صفحه در زمان مشاهده هر ۶۰ ثانیه تازه می‌شود.','This page refreshes every 60 seconds while visible.')}}
+        </p>
+    </div>
+
+    <!-- Tickets Table -->
+    <div class="card">
+        <div class="d-flex justify-center align-center mb-1">
+            <h2 class="text-gold">🎫 {{L('همهٔ رزروها','All Bookings')}}</h2>
+        </div>
+
+        {% if tickets %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        {% for heading in L(['بلیت','مشتری','فیلم','سینما','سانس','صندلی','وضعیت','پرداخت','تاریخ رزرو','عملیات'],['Ticket','Customer','Movie','Cinema','Showtime','Seat','Status','Payment','Booked','Action']) %}<th>{{heading}}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr>
+                        <td class="table-id">
+                            <a href="{{ url_for('ticket_page', ticket_id=ticket.TicketID) }}"
+                               title="{{ ticket.TicketID }}" style="color: var(--accent-gold);">
+                                {{ ticket.TicketID[:8] }}…
+                            </a>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--text-light);">{{ ticket.FirstName }} {{ ticket.LastName }}</div>
+                            <small style="color: var(--text-muted);">@{{ ticket.Username }}</small>
+                        </td>
+                        <td style="font-weight: 500;">{{ ticket.Title }}</td>
+                        <td>{{ ticket.CinemaName }}</td>
+                        <td>
+                                <div>{{ ticket.ShowDate|localdate }}</div>
+                            <small style="color: var(--text-muted);">{{ ticket.StartTime|hhmm }}</small>
+                        </td>
+                        <td>
+                            <div class="text-gold">{{L('ردیف','Row')}} {{ ticket.RowNo|num }}</div>
+                            <div>{{L('صندلی','Seat')}} {{ ticket.SeatNo|num }}</div>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ ticket.TicketStatus|lower }}">
+                                {% if ticket.TicketStatus == 'Paid' %}✅{% elif ticket.TicketStatus == 'Reserved' %}⏳{% elif ticket.TicketStatus == 'Pending' %}🔄{% else %}❌{% endif %}
+                                {{ (ticket.ReleasedAs or ticket.TicketStatus)|tr }}
+                            </span>
+                        </td>
+                        <td class="table-id">
+                            {% if ticket.PaymentRef %}
+                                <a href="{{ url_for('payment_result', reference=ticket.PaymentRef) }}" style="color: var(--accent-gold);">{{ ticket.PaymentRef }}</a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.9rem;">
+                            {{ ticket.BuyDate|localdate }}
+                        </td>
+                        <td>
+                            {% if ticket.OrderID %}
+                            <a href="/order/{{ticket.OrderID}}">{{L('سفارش و صندوق','Order & checkout')}}</a>
+                            {% elif ticket.TicketStatus == 'Reserved' %}
+                            <form action="{{ url_for('staff_mark_paid', ticket_id=ticket.TicketID) }}" method="POST"
+                                  class="inline-form" onsubmit="return confirm('{{L('پرداخت نقدی تأیید شود؟','Confirm cash payment?')}}');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="page" value="{{ page }}">
+                                <button type="submit" class="btn btn-success btn-sm">💵 {{L('تأیید پرداخت','Mark paid')}}</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="{{ url_for('dashboard', page=page - 1) }}" class="btn btn-secondary btn-sm">{{L('قبلی','Previous')}}</a>
+            {% endif %}
+            <span class="text-muted">{{L('صفحه','Page')}} {{ page|num }} {{L('از','of')}} {{ pages|num }}</span>
+            {% if page < pages %}
+                <a href="{{ url_for('dashboard', page=page + 1) }}" class="btn btn-secondary btn-sm">{{L('بعدی','Next')}}</a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center" style="padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🎭</div>
+            <h3 class="text-muted">{{L('رزروی پیدا نشد','No Bookings Found')}}</h3>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">{{L('مشاهدهٔ فیلم‌ها','Browse Movies')}}</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+function refreshPage(btn) {
+    showLoading(btn);
+    btn.textContent = {{L('در حال تازه‌سازی…','Refreshing…')|tojson}};
+    setTimeout(() => window.location.reload(), 500);
+}
+
+// Reload every 60 seconds, but only while this tab is visible
+setInterval(() => {
+    if (!document.hidden) window.location.reload();
+}, 60000);
+</script>
+{% endblock %}

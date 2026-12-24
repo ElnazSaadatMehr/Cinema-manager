@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel"><h1>{{L('کنترل ورود','Check-in')}}</h1>
+<form method="post">{{token()}}<input autofocus name="id" required placeholder="{{L('شمارهٔ بلیت یا اسکن کد','Ticket ID or scan')}}"><button>{{L('بررسی','Check')}}</button></form>
+{% if t %}<h2><bdi>{{t.Title}}</bdi> · <bdi>{{t.CinemaName}}</bdi> · {{t.ShowDate|localdate}} {{t.StartTime|hhmm}}</h2>
+<p>{{L('سالن','Hall')}} {{t.HallNumber|num}} {{L('ردیف','Row')}} {{t.RowNo|num}} {{L('صندلی','Seat')}} {{t.SeatNo|num}}</p>
+<form method="post">{{token()}}<input type="hidden" name="id" value="{{t.QRCode}}"><button name="confirm">{{L('ثبت ورود','Confirm admission')}}</button></form>{% endif %}
+</section>{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}{{L('ورود | سینما آنلاین','Login | CinemaOnline')}}{% endblock %}
+
+{% block body_class %}cinema-bg{% endblock %}
+
+{% block content %}
+<center><a href="/verify">{{L('بازیابی رمز عبور','Reset password')}}</a> · {{L('ورود با نام کاربری یا موبایل تأییدشده','Sign in with a username or verified mobile number')}}</center>
+<div class="form-container">
+    <div class="text-center mb-1">
+        <h1 class="text-gold">🎬 {{L('خوش آمدید','Welcome Back')}}</h1>
+        <p class="text-muted">{{L('وارد حساب سینما آنلاین شوید','Sign in to your CinemaOnline account')}}</p>
+    </div>
+    
+    <form action="{{ url_for('login') }}" method="POST" id="loginForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="username">👤 {{L('نام کاربری یا موبایل','Username or mobile')}}</label>
+            <input type="text" id="username" name="username" class="form-control" 
+                   placeholder="{{L('نام کاربری یا موبایل را وارد کنید','Enter your username or mobile')}}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">🔒 {{L('رمز عبور','Password')}}</label>
+            <div style="position: relative;">
+                <input type="password" id="password" name="password" class="form-control" 
+                       placeholder="{{L('رمز عبور را وارد کنید','Enter your password')}}" required>
+                <button type="button" onclick="togglePassword('password', this)" 
+                        style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); 
+                               background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.2rem;">
+                    👁️
+                </button>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-100 btn-lg">
+            🔐 {{L('ورود','Sign In')}}
+        </button>
+    </form>
+    
+    <div class="text-center" style="margin-top: 2rem;">
+        <p class="text-muted">{{L('حساب کاربری ندارید؟','Need an account?')}}
+            <a href="{{ url_for('register_page') }}" style="color: var(--accent-gold); text-decoration: none; font-weight: 500;">
+                {{L('ثبت‌نام','Create Account')}}
+            </a>
+        </p>
+        <a href="{{ url_for('index') }}" style="color: var(--text-muted); text-decoration: none;">
+            {{L('مشاهدهٔ فیلم‌ها','Browse Movies')}}
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+// Form validation
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    
+    if (!username || !password) {
+        e.preventDefault();
+        alert({{L('همهٔ فیلدها را پر کنید.','Please fill in all fields.')|tojson}});
+        return false;
+    }
+});
+</script>
+{% endblock %}

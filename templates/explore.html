@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel">
+{% if m %}
+{% if m.BannerURL or m.PosterURL %}<img style="max-height:360px" src="{{m.BannerURL or m.PosterURL}}" alt="{{m.Title}}">{% endif %}
+<h1><bdi>{{L(m.PersianTitle or m.Title,m.Title)}}</bdi></h1>
+<p dir="auto">{{m.Description or ''}}</p>
+<p>{{m.ReleaseYear|num}} · {{m.DurationMin|num}} {{L('دقیقه','minutes')}} · {{L('ردهٔ سنی','Age rating')}} <bdi>{{m.AgeRating or '—'}}</bdi> · {{L('کارگردان','Director')}} <bdi>{{m.Director or '—'}}</bdi> · {{L('تهیه‌کننده','Producer')}} <bdi>{{m.Producer or '—'}}</bdi></p>
+{% for k,v in meta.items() %}<p>{{k|tr}}: {% for item in v.split('، ') %}<bdi>{{item|tr}}</bdi>{{L('، ',', ') if not loop.last}}{% endfor %}</p>{% endfor %}
+{% if m.TrailerURL %}<video style="max-width:100%" controls src="{{m.TrailerURL}}"></video>{% endif %}
+<form action="/social/{{m.FilmID}}" method="post">{{token()}}<button name="fav">♡ {{L('افزودن / حذف از علاقه‌مندی','Add / remove favorite')}}</button></form>
+{% endif %}
+<h2>{{L('انتخاب سینما و سانس','Choose a cinema and showtime')}}</h2>
+<form>
+{% for key,label in [('title','عنوان'),('province','استان'),('city','شهر'),('cinema','سینما'),('genre','ژانر'),('age','رده سنی'),('language','زبان'),('day','تاریخ'),('after','بعد از ساعت'),('min','حداقل قیمت پایه'),('max','حداکثر قیمت پایه')] %}
+<label>{{label|tr}}
+{% if key=='day' %}
+<input type="{{L('text','date')}}" name="day" dir="ltr" placeholder="{{L('۱۴۰۵/۱۰/۰۱','YYYY-MM-DD')}}" value="{{request.args.get('day','')|input_date}}">
+{% else %}
+<input type="{{'time' if key=='after' else 'number' if key in ['min','max'] else 'search'}}" name="{{key}}" value="{{request.args.get(key,'')}}">
+{% endif %}</label>
+{% endfor %}
+<label>{{L('نوع صندلی','Seat type')}}<select name="type"><option value="">{{L('همه','All')}}</option>
+{% for kind in ['Normal','VIP','Special','Wheelchair'] %}<option value="{{kind}}" {{'selected' if request.args.type==kind}}>{{kind|tr}}</option>{% endfor %}</select></label>
+<select name="sort">{% for k,v in [('time','نزدیک‌ترین'),('cinema','سینما'),('stars','امتیاز'),('popular','پرفروش'),('cheap','ارزان'),('expensive','گران'),('new','جدید')] %}<option value="{{k}}" {{'selected' if request.args.sort==k}}>{{v|tr}}</option>{% endfor %}</select>
+<label>{{L('فقط دارای ظرفیت','Available only')}}<input type="checkbox" name="free" {{'checked' if request.args.free}}></label><button>{{L('جست‌وجو','Search')}}</button></form>
+{% for p in promos %}<small>{{L('کد','Code')}} <bdi>{{p.Code}}</bdi>: {{p.PercentOff|num}}% {{L('تا','until')}} {{p.Ends|localdate}} · {{L('حداقل','Minimum')}} {{p.MinAmount|toman}} · {{L('سقف','Limit')}} {{p.LimitAmount|toman}} · {{L('سینما','Cinema')}} {{p.CinemaID or L('همه','All')}} · {{L('فیلم','Movie')}} {{p.FilmID or L('همه','All')}}</small>{% endfor %}
+{% for s in rows %}
+{% if loop.changed(s.ShowDate,s.CinemaID) %}<h3>{{s.ShowDate|localdate}} · <bdi>{{s.CinemaName}}</bdi></h3>
+<a href="https://www.google.com/maps/search/?api=1&query={{(s.City~' '~s.Street~' '~s.CinemaName)|urlencode}}" target="_blank" rel="noopener"><bdi>{{s.City}} {{s.Street or ''}} {{s.Alley or ''}}</bdi> · {{L('نقشه','Map')}}</a> <bdi>{{s.Phone1}}</bdi>{% endif %}
+<article class="line"><strong>{{s.StartTime|hhmm}}</strong> <a href="/movie/{{s.FilmID}}">{{L(s.PersianTitle or s.Title,s.Title)}}</a> · {{L('سالن','Hall')}} {{s.HallNumber|num}} · {{s.Price|toman}} · {{s.FreeCount|num}} {{L('آزاد','available')}}
+{% if s.FreeCount %}<a class="btn btn-primary" href="{{url_for('index',book=s.FilmID,cinema=s.CinemaID,hall=s.HallNumber,day=s.ShowDate,start=s.StartTime) if session.username else '/login_page'}}">{{L('انتخاب صندلی','Choose seats')}}</a>
+{% else %}<form method="post" action="/social/{{s.FilmID}}">{{token()}}<button name="wait" value="{{s.ShowID}}">{{L('تکمیل ظرفیت · خبرم کن','Sold out · Notify me')}}</button></form>{% endif %}</article>
+{% else %}{{L('سانسی پیدا نشد.','No showtimes found.')}}{% endfor %}
+{% if m %}<h2>{{L('دیدگاه تماشاگران','Audience reviews')}}</h2>
+{% for r in reviews %}<article><bdi>{{r.Username}}</bdi> · {{r.Score|num}}/{{10|num}} · <bdi>{{r.Body}}</bdi>
+<form method="post" action="/social/{{m.FilmID}}">{{token()}}<button name="vote" value="{{r.Username}}">{{L('مفید بود','Helpful')}} ({{r.Votes|num}})</button></form></article>{% endfor %}
+<form method="post" action="/social/{{m.FilmID}}">{{token()}}<input required type="number" min="1" max="10" name="score" placeholder="{{L('۱ تا ۱۰','1–10')}}"><textarea maxlength="1000" name="body"></textarea><button>{{L('ثبت / ویرایش نظر','Submit / edit review')}}</button></form>
+{% endif %}
+</section>{% endblock %}

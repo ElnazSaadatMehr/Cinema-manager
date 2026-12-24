@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel">
+<h1><bdi>{{u.FirstName}} {{u.LastName}}</bdi> · <bdi>{{u.Username}}</bdi></h1>
+<p>{{L('کیف پول آزمایشی','Demo wallet')}}: {{u.Wallet|toman}} · {{L('باشگاه','Rewards')}}: {{points|num}} {{L('امتیاز','points')}} · {{L('طلایی','Gold') if points>=10 else L('نقره‌ای','Silver') if points>=5 else L('پایه','Basic')}}</p>
+<details><summary>{{L('ویرایش حساب و خروج از سایر دستگاه‌ها','Edit account and sign out other devices')}}</summary>
+<form method="post">{{ token() }}
+<label>{{L('نام','First name')}}<input name="first" value="{{u.FirstName}}" maxlength="50" required></label>
+<label>{{L('نام خانوادگی','Last name')}}<input name="last" value="{{u.LastName}}" maxlength="80" required></label>
+<label>{{L('ایمیل','Email')}}<input type="email" name="email" maxlength="120" value="{{u.Email or ''}}"></label>
+<label>{{L('موبایل','Mobile')}}<input name="phone" dir="ltr" placeholder="09..." value="{{u.Phone or ''}}"></label>
+<label>{{L('رمز فعلی','Current password')}}<input type="password" name="current" required></label>
+<label>{{L('رمز جدید (اختیاری)','New password (optional)')}}<input type="password" name="password" minlength="8"></label>
+{% if u.Verified %}<label>{{L('ورود دومرحله‌ای با ایمیل','Two-step email verification')}}<input type="checkbox" name="two" {{'checked' if u.TwoFactor}}></label>{% endif %}
+<button>{{L('ذخیره و خروج از سایر نشست‌ها','Save and sign out other sessions')}}</button></form>
+<form method="post">{{ token() }}
+{% if u.Email and not u.Verified %}<button name="action" value="email">{{L('تأیید ایمیل','Verify email')}}</button>{% endif %}
+{% if u.Phone and not u.PhoneVerified %}<button name="action" value="phone">{{L('تأیید موبایل','Verify mobile')}}</button>{% endif %}
+</form></details>
+<h2>{{L('سفارش‌ها و سوابق پرداخت','Orders & payment history')}}</h2>
+{% for o in history %}<article><a href="/order/{{o.OrderID}}">{{o.CreatedAt.date()|localdate}} · {{o.Seats|num}} {{L('بلیت','tickets')}} · {{o.State|tr}} · {{(o.Total-o.Discount)|toman}} · <bdi>{{o.OrderID[:8]}}</bdi></a></article>{% endfor %}
+<h2>{{L('علاقه‌مندی‌ها','Favorites')}}</h2>
+{% for m in favorites %}<a href="/movie/{{m.FilmID}}"><bdi>{{m.Title}}</bdi></a> · {% endfor %}
+<h2>{{L('اعلان‌ها','Notifications')}}</h2>
+{% for n in notices %}<article>{{n.CreatedAt|localdate}} · <bdi>{{n.Body|localized}}</bdi></article>{% endfor %}
+</section>
+{% endblock %}
