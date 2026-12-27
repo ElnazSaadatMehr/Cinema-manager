@@ -18,7 +18,8 @@ html[dir=rtl]{direction:rtl;--font:Vazirmatn,Tahoma,sans-serif}
 .navbar a.btn-primary{color:var(--gold-ink)}
 .panel img{max-width:100%;border-radius:8px}
 .panel meter{height:1.4rem;width:min(22rem,90%)}
-.movie-poster img{height:100%;width:100%;object-fit:cover}
+.movie-poster:has(img){aspect-ratio:3/4;position:relative}
+.movie-poster img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain}
 .seat.vip.seat-free,.legend-swatch-vip{background:#fa0;color:#222}
 .seat.special.seat-free,.legend-swatch-special{background:#863dc4;color:white}
 .seat.wheelchair.seat-free,.legend-swatch-wheelchair{background:#1264cc;color:white}
