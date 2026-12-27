@@ -10,28 +10,81 @@
 {% if m.TrailerURL %}<video style="max-width:100%" controls src="{{m.TrailerURL}}"></video>{% endif %}
 <form action="/social/{{m.FilmID}}" method="post">{{token()}}<button name="fav">♡ {{L('افزودن / حذف از علاقه‌مندی','Add / remove favorite')}}</button></form>
 {% endif %}
-<h2>{{L('انتخاب سینما و سانس','Choose a cinema and showtime')}}</h2>
-<form>
-{% for key,label in [('title','عنوان'),('province','استان'),('city','شهر'),('cinema','سینما'),('genre','ژانر'),('age','رده سنی'),('language','زبان'),('day','تاریخ'),('after','بعد از ساعت'),('min','حداقل قیمت پایه'),('max','حداکثر قیمت پایه')] %}
-<label>{{label|tr}}
+{% set fields={'city':'شهر','province':'استان','cinema':'سینما','day':'تاریخ','after':'بعد از ساعت','min':'حداقل قیمت پایه','max':'حداکثر قیمت پایه','title':'عنوان','genre':'ژانر','age':'رده سنی','language':'زبان'} %}
+{% set sorts={'time':'نزدیک‌ترین','popular':'پرفروش','stars':'امتیاز','new':'جدید','cheap':'ارزان','expensive':'گران','cinema':'سینما'} %}
+{% set primary=filters.sort in ['popular','stars'] %}
+{% set count=filters|length - (1 if primary else 0) %}
+{% set reset=request.path ~ ('?sort='~filters.sort if primary else '') ~ '#schedule' %}
+<div id="schedule">
+<div class="schedule-head">
+<h2>{{L('سانس‌های پرفروش','Best-selling shows') if filters.sort=='popular' else L('فیلم‌های برتر','Top-rated movies') if filters.sort=='stars' else L('انتخاب سانس','Choose a showtime')}}</h2>
+<span>{{L('این هفته','This week') if this_week else L('نتایج جست‌وجو','Search results')}} · {{rows|length|num}} {{L('سانس','showtimes')}}</span>
+</div>
+{% if this_week %}
+<p class="text-muted">{{L('فقط سانس‌های باقی‌مانده تا پایان جمعه نمایش داده می‌شوند. برای هفته‌های بعد، تاریخ یا نام سینما را جست‌وجو کنید.','Showing upcoming sessions through Friday. Search by date or cinema for later weeks.')}}</p>
+{% endif %}
+{% set basic=['city','cinema','day'] if m else ['title','city','cinema','day'] %}
+{% set extra_count=count - (basic|select('in',filters)|list|length) %}
+{% macro search_field(key) %}
+<label>{{L('عنوان فیلم','Movie title') if key=='title' else fields[key]|tr}}
 {% if key=='day' %}
 <input type="{{L('text','date')}}" name="day" dir="ltr" placeholder="{{L('۱۴۰۵/۱۰/۰۱','YYYY-MM-DD')}}" value="{{request.args.get('day','')|input_date}}">
 {% else %}
-<input type="{{'time' if key=='after' else 'number' if key in ['min','max'] else 'search'}}" name="{{key}}" value="{{request.args.get(key,'')}}">
+<input type="{{'time' if key=='after' else 'number' if key in ['min','max'] else 'search'}}" name="{{key}}" {% if key in ['min','max'] %}min="0" placeholder="{{L('تومان','Toman')}}"{% endif %} value="{{request.args.get(key,'')}}">
 {% endif %}</label>
+{% endmacro %}
+<form action="{{request.path}}#schedule" class="filter-form">
+<div class="filter-fields basic-fields">
+{% for key in basic %}{{search_field(key)}}{% endfor %}
+</div>
+<details id="filters">
+<summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+{{L('فیلترهای بیشتر','More filters')}}{% if extra_count %} ({{extra_count|num}}){% endif %}</summary>
+<div class="filter-fields">
+{% for key in fields if key not in basic and (not m or key not in ['title','genre','age','language']) %}
+{{search_field(key)}}
 {% endfor %}
 <label>{{L('نوع صندلی','Seat type')}}<select name="type"><option value="">{{L('همه','All')}}</option>
 {% for kind in ['Normal','VIP','Special','Wheelchair'] %}<option value="{{kind}}" {{'selected' if request.args.type==kind}}>{{kind|tr}}</option>{% endfor %}</select></label>
-<select name="sort">{% for k,v in [('time','نزدیک‌ترین'),('cinema','سینما'),('stars','امتیاز'),('popular','پرفروش'),('cheap','ارزان'),('expensive','گران'),('new','جدید')] %}<option value="{{k}}" {{'selected' if request.args.sort==k}}>{{v|tr}}</option>{% endfor %}</select>
-<label>{{L('فقط دارای ظرفیت','Available only')}}<input type="checkbox" name="free" {{'checked' if request.args.free}}></label><button>{{L('جست‌وجو','Search')}}</button></form>
-{% for p in promos %}<small>{{L('کد','Code')}} <bdi>{{p.Code}}</bdi>: {{p.PercentOff|num}}% {{L('تا','until')}} {{p.Ends|localdate}} · {{L('حداقل','Minimum')}} {{p.MinAmount|toman}} · {{L('سقف','Limit')}} {{p.LimitAmount|toman}} · {{L('سینما','Cinema')}} {{p.CinemaID or L('همه','All')}} · {{L('فیلم','Movie')}} {{p.FilmID or L('همه','All')}}</small>{% endfor %}
+<label>{{L('مرتب‌سازی','Sort by')}}<select name="sort">{% for k,v in sorts.items() %}<option value="{{k}}" {{'selected' if filters.sort==k}}>{{v|tr}}</option>{% endfor %}</select></label>
+<label class="available-only"><input type="checkbox" name="free" {{'checked' if filters.free}}>{{L('فقط دارای ظرفیت','Available only')}}</label>
+</div>
+</details>
+<button type="submit" class="btn btn-primary">{{L('جست‌وجو','Search')}}</button>
+</form>
+{% if count %}
+<div class="applied">
+{% for key,value in filters.items() if key!='sort' or not primary %}
+{% set remaining=dict(filters) %}{% set removed=remaining.pop(key) %}
+<a href="{{request.path}}?{{remaining|urlencode}}#schedule">
+{% if key=='free' %}{{L('فقط دارای ظرفیت','Available only')}}
+{% elif key=='sort' %}{{sorts[value]|tr}}
+{% elif key=='type' %}{{value|tr}}
+{% else %}{{fields[key]|tr}}: <bdi>{{value|input_date if key=='day' else value}}</bdi>{% endif %} ×</a>
+{% endfor %}
+<a class="clear-filters" href="{{reset}}">{{L('پاک کردن همه','Clear all') if this_week else L('بازگشت به این هفته','Back to this week')}}</a>
+</div>
+{% endif %}
+{% if promos %}<details><summary>{{L('کدهای تخفیف','Discount codes')}}</summary>
+{% for p in promos %}<p>{{L('کد','Code')}} <bdi>{{p.Code}}</bdi>: {{p.PercentOff|num}}% {{L('تا','until')}} {{p.Ends|localdate}} · {{L('حداقل','Minimum')}} {{p.MinAmount|toman}} · {{L('سقف','Limit')}} {{p.LimitAmount|toman}} · {{L('سینما','Cinema')}} {{p.CinemaID or L('همه','All')}} · {{L('فیلم','Movie')}} {{p.FilmID or L('همه','All')}}</p>{% endfor %}</details>{% endif %}
 {% for s in rows %}
-{% if loop.changed(s.ShowDate,s.CinemaID) %}<h3>{{s.ShowDate|localdate}} · <bdi>{{s.CinemaName}}</bdi></h3>
-<a href="https://www.google.com/maps/search/?api=1&query={{(s.City~' '~s.Street~' '~s.CinemaName)|urlencode}}" target="_blank" rel="noopener"><bdi>{{s.City}} {{s.Street or ''}} {{s.Alley or ''}}</bdi> · {{L('نقشه','Map')}}</a> <bdi>{{s.Phone1}}</bdi>{% endif %}
-<article class="line"><strong>{{s.StartTime|hhmm}}</strong> <a href="/movie/{{s.FilmID}}">{{L(s.PersianTitle or s.Title,s.Title)}}</a> · {{L('سالن','Hall')}} {{s.HallNumber|num}} · {{s.Price|toman}} · {{s.FreeCount|num}} {{L('آزاد','available')}}
-{% if s.FreeCount %}<a class="btn btn-primary" href="{{url_for('index',book=s.FilmID,cinema=s.CinemaID,hall=s.HallNumber,day=s.ShowDate,start=s.StartTime) if session.username else '/login_page'}}">{{L('انتخاب صندلی','Choose seats')}}</a>
+{% if loop.changed(s.ShowDate,s.CinemaID) %}
+<div class="venue">
+<h3><bdi>{{s.CinemaName}}</bdi> · {{s.ShowDate|localdate}}</h3>
+<details><summary>{{L('آدرس و تماس','Location & contact')}}</summary>
+<a href="https://www.google.com/maps/search/?api=1&query={{(s.City~' '~s.Street~' '~s.CinemaName)|urlencode}}" target="_blank" rel="noopener"><bdi>{{s.City}} {{s.Street or ''}} {{s.Alley or ''}}</bdi> · {{L('نقشه','Map')}}</a>
+{% if s.Phone1 %}<a dir="ltr" href="tel:{{s.Phone1}}">{{s.Phone1}}</a>{% endif %}
+</details></div>{% endif %}
+<article class="show-row"><strong dir="ltr">{{s.StartTime|hhmm}}</strong>
+<div><a href="{{url_for('catalog.explore',film=s.FilmID,day=s.ShowDate if not this_week else none)}}"><bdi>{{L(s.PersianTitle or s.Title,s.Title)}}</bdi></a>
+{% if filters.sort=='stars' and s.Stars %}<span class="text-gold">★ {{s.Stars|round(1)|num}}</span>{% endif %}
+<small>{{L('سالن','Hall')}} {{s.HallNumber|num}} · {{s.FreeCount|num}} {{L('صندلی آزاد','seats left')}}</small></div>
+<b>{{s.Price|toman}}</b>
+{% if s.FreeCount %}<a class="btn btn-primary" href="{{url_for('index' if session.username else 'login_page',book=s.FilmID,cinema=s.CinemaID,hall=s.HallNumber,day=s.ShowDate,start=s.StartTime)}}">{{L('انتخاب صندلی','Choose seats') if session.username else L('ورود و انتخاب صندلی','Sign in to choose seats')}}</a>
 {% else %}<form method="post" action="/social/{{s.FilmID}}">{{token()}}<button name="wait" value="{{s.ShowID}}">{{L('تکمیل ظرفیت · خبرم کن','Sold out · Notify me')}}</button></form>{% endif %}</article>
-{% else %}{{L('سانسی پیدا نشد.','No showtimes found.')}}{% endfor %}
+{% else %}<p>{{L('سانسی پیدا نشد.','No showtimes found.')}}
+{% if not count %}<a href="{{'/explore' if m else '/'}}">{{L('مشاهدهٔ همه','Browse all')}}</a>{% endif %}</p>{% endfor %}
+</div>
 {% if m %}<h2>{{L('دیدگاه تماشاگران','Audience reviews')}}</h2>
 {% for r in reviews %}<article><bdi>{{r.Username}}</bdi> · {{r.Score|num}}/{{10|num}} · <bdi>{{r.Body}}</bdi>
 <form method="post" action="/social/{{m.FilmID}}">{{token()}}<button name="vote" value="{{r.Username}}">{{L('مفید بود','Helpful')}} ({{r.Votes|num}})</button></form></article>{% endfor %}

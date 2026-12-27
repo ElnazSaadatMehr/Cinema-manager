@@ -10,6 +10,8 @@ bp=Blueprint('catalog',__name__)
 @bp.get('/movie/<int:film>')
 def explore(film=None):
     a=request.args.copy()
+    for key in a:
+        a[key]=a[key].strip()
     if a.get('day'):
         try:
             a['day']=iso_date(a['day'])
@@ -20,7 +22,7 @@ def explore(film=None):
     if film:
         where.append('S.FilmID=?')
         args.append(film)
-    for key,condition in {
+    conditions={
         'city':'C.City LIKE ?', 'province':'C.Province LIKE ?', 'cinema':'C.CinemaName LIKE ?',
         'title':"CONCAT(M.Title,N' ',M.PersianTitle) LIKE ?", 'age':'M.AgeRating LIKE ?',
         'day':'S.ShowDate=TRY_CONVERT(date,?)','after':'S.StartTime>=TRY_CONVERT(time,?)',
@@ -29,12 +31,23 @@ def explore(film=None):
         'language':'EXISTS(SELECT 1 FROM MovieLanguage WHERE FilmID=M.FilmID AND Language LIKE ?)',
         'type':"""EXISTS(SELECT 1 FROM Seat A WHERE A.CinemaID=S.CinemaID AND A.HallNumber=S.HallNumber
                   AND A.Enabled=1 AND A.SeatType=?)"""
-    }.items():
+    }
+    for key,condition in conditions.items():
         if a.get(key):
             where.append(condition)
             args.append('%'+a[key]+'%' if 'LIKE' in condition else a[key])
-    sort={'cheap':'Price','expensive':'Price DESC','popular':'Sold DESC','new':'ReleaseYear DESC,FilmID DESC',
-          'stars':'Stars DESC','cinema':'CinemaName,ShowDate'}.get(a.get('sort'),'ShowDate,CinemaName')
+    sorts={'cheap':'Price','expensive':'Price DESC','popular':'Sold DESC','new':'ReleaseYear DESC,FilmID DESC',
+           'stars':'Stars DESC','cinema':'CinemaName'}
+    priority=sorts.get(a.get('sort'))
+    sort=(priority+',' if priority else '')+'ShowDate,StartTime,ShowID'
+    filters={key:a[key] for key in (*conditions,'free') if a.get(key)}
+    this_week=not filters
+    if this_week:
+        # 1900-01-06 was a Saturday. The exclusive boundary is independent of SET DATEFIRST.
+        where.append("""S.ShowDate < DATEADD(day,7-DATEDIFF(day,'19000106',GETDATE())%7,
+                        CAST(GETDATE() AS date))""")
+    if a.get('sort') in sorts:
+        filters['sort']=a['sort']
     with db() as conn:
         c=conn.cursor()
         expire(c)
@@ -60,9 +73,10 @@ def explore(film=None):
                 AND B.TicketStatus<>'Failed')) FreeCount
             FROM [Session] S JOIN Movie M ON M.FilmID=S.FilmID JOIN Cinema C ON C.CinemaID=S.CinemaID
             WHERE {' AND '.join(where)})
-            SELECT * FROM Schedule {'WHERE FreeCount>0' if a.get('free') else ''} ORDER BY {sort},StartTime""",tuple(args)).fetchall()
+            SELECT * FROM Schedule {'WHERE FreeCount>0' if a.get('free') else ''} ORDER BY {sort}""",tuple(args)).fetchall()
         promos=c.execute("SELECT * FROM DiscountCode WHERE Ends>=CAST(GETDATE() AS date)").fetchall()
-    return render_template('explore.html',rows=rows,m=movie,meta=meta,reviews=reviews,promos=promos)
+    return render_template('explore.html',rows=rows,m=movie,meta=meta,reviews=reviews,promos=promos,
+                           filters=filters,this_week=this_week)
 
 
 @bp.post('/social/<int:film>')

@@ -54,6 +54,49 @@ html[dir=rtl]{direction:rtl;--font:Vazirmatn,Tahoma,sans-serif}
 .panel form select,.shop input,.shop select{font-family:var(--font)}
 .panel form{align-items:flex-end}
 .panel details{border-block-end:1px solid #9994;padding-bottom:.6em}
+#filters summary{border:1px solid var(--line);border-radius:10px;padding:.25rem .8rem;color:var(--gold)}
+#schedule,#filters,#movies,#tickets{scroll-margin-top:calc(var(--nav-h) + 1rem)}
+.schedule-head,.applied,#filters summary,#filters .available-only{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.schedule-head h2,#schedule h3,#schedule summary{color:var(--gold);margin:0}
+.schedule-head span,.show-row small{color:var(--muted)}
+#schedule h3,#schedule details{margin-top:.7rem}
+#filters summary{width:fit-content;min-height:44px;background:var(--raised)}
+#filters summary::-webkit-details-marker{display:none}
+#filters summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px .3em 0}
+#filters[open] summary::after{transform:rotate(225deg);margin-top:4px}
+#schedule .filter-form{align-items:center;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+#schedule #filters{margin:0;padding:0;border:0}
+#filters[open]{width:100%}
+#filters .filter-fields{margin-top:.8rem}
+.filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:.8rem;width:100%}
+.filter-fields label{min-width:0}
+.filter-fields :is(input:not([type=checkbox]),select){width:100%;min-width:0;min-height:44px}
+#filters input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.filter-form .btn.btn-primary{background:var(--gold);font-weight:700;min-height:44px;padding:.25rem 1.6rem}
+.applied{margin-top:.75rem}
+.applied a:not(.clear-filters){text-decoration:none;padding:.2rem .8rem;border-radius:20px;background:var(--raised);border:1px solid var(--line);max-width:100%}
+.applied a:hover,#filters summary:hover{border-color:var(--gold)}
+.show-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:1.2rem;align-items:center}
+.show-row strong{font-size:1.25rem;color:var(--gold)}
+.show-row small{display:block}
+.show-row div a{text-decoration:none;font-weight:bold}
+.show-row div a:hover{color:var(--gold)}
+.venue{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-top:.85rem;gap:.2rem 1rem}
+#schedule .venue h3{margin:0;font-size:1rem;text-align:start}
+#schedule .venue details{margin:0;padding:0;border:none;font-size:.85rem}
+#schedule .venue summary{color:var(--muted);font-weight:500}
+.venue a{display:block}
+#schedule :is(summary,a,input,select,button):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:650px){
+  .show-row{grid-template-columns:auto minmax(0,1fr);gap:.5rem .85rem}
+  .show-row b{grid-column:2}
+  .show-row>.btn,.show-row>form{grid-column:1/-1;width:100%}
+  #filters summary{width:100%;justify-content:center}
+  #filters,.filter-form .btn{flex-grow:1}
+  .filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filter-fields label{font-size:.85rem}
+  .filter-fields :is(input,select){align-self:end}
+}
 @media(max-width:800px){.navbar .nav-container,.navbar .nav-actions{flex-wrap:wrap;gap:.5rem;height:auto}.navbar{height:auto;position:static}.panel{padding:.75rem}.panel h1{font-size:1.4rem}}
 [hidden]{display:none!important}
 html[dir=rtl] :is(button,input,select,textarea,.success-card,.table th,.table td,.form-group label,.detail-box){font-family:var(--font);text-align:start}
