@@ -1,7 +1,10 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="panel">
-<h1><bdi>{{u.FirstName}} {{u.LastName}}</bdi> · <bdi>{{u.Username}}</bdi></h1>
+<section class="panel profile-panel">
+<header class="profile-heading">
+    <h1><bdi>{{u.FirstName}} {{u.LastName}}</bdi></h1>
+    <bdi dir="ltr">@{{u.Username}}</bdi>
+</header>
 <p>{{L('کیف پول آزمایشی','Demo wallet')}}: {{u.Wallet|toman}} · {{L('باشگاه','Rewards')}}: {{points|num}} {{L('امتیاز','points')}} · {{L('طلایی','Gold') if points>=10 else L('نقره‌ای','Silver') if points>=5 else L('پایه','Basic')}}</p>
 <details><summary>{{L('ویرایش حساب و خروج از سایر دستگاه‌ها','Edit account and sign out other devices')}}</summary>
 <form method="post">{{ token() }}
