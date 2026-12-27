@@ -106,13 +106,14 @@
                     <div class="footer-brand-name">{{L('سینما آنلاین','CinemaOnline')}}</div>
                     <p class="footer-brand-desc">{{L('سامانهٔ دانشگاهی رزرو بلیت سینما','University cinema ticket booking system.')}}</p>
                 </div>
-                <div>
-                    <div class="footer-col-title" style="font-weight:600; margin-bottom:8px; font-size:.85rem;">{{L('دسترسی سریع','Quick links')}}</div>
-                    <ul style="list-style:none; display:flex; flex-direction:column; gap:4px;">
-                        <li><a href="{{ url_for('index') }}">{{L('فیلم‌ها','Movies')}}</a></li>
-                        <li><a href="{{ url_for('my_tickets') }}">{{L('بلیت‌های من','My Tickets')}}</a></li>
-                    </ul>
-                </div>
+                <details class="quick-links" open>
+                    <summary>{{L('دسترسی سریع','Quick links')}}</summary>
+                    <nav aria-label="{{L('دسترسی سریع','Quick links')}}">
+                        <a href="{{url_for('index',_anchor='movies')}}">{{L('فیلم‌ها','Movies')}}</a>
+                        <a href="{{url_for('catalog.explore',_anchor='schedule')}}">{{L('سانس‌ها','Showtimes')}}</a>
+                        <a href="{{url_for('my_tickets',_anchor='tickets') if session.username else url_for('login_page',next='tickets')}}">{{L('بلیت‌های من','My Tickets')}}</a>
+                    </nav>
+                </details>
             </div>
             <div class="footer-copy">&copy; {{L('سینما آنلاین — پروژهٔ دانشگاهی','CinemaOnline — University Project')}}</div>
         </div>

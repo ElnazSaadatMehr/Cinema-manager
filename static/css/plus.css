@@ -56,6 +56,14 @@ html[dir=rtl]{direction:rtl;--font:Vazirmatn,Tahoma,sans-serif}
 .panel details{border-block-end:1px solid #9994;padding-bottom:.6em}
 #filters summary{border:1px solid var(--line);border-radius:10px;padding:.25rem .8rem;color:var(--gold)}
 #schedule,#filters,#movies,#tickets{scroll-margin-top:calc(var(--nav-h) + 1rem)}
+.site-footer{text-align:start}
+.site-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quick-links summary{width:fit-content;cursor:pointer;color:var(--gold);font-weight:700;padding-block:.55rem}
+.quick-links nav{display:flex;flex-wrap:wrap;gap:.5rem}
+.quick-links a{display:inline-flex;align-items:center;padding:.5rem .85rem;min-height:44px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-md);color:var(--ink);text-decoration:none}
+.quick-links a:is(:hover,:focus-visible){color:var(--gold);border-color:var(--gold)}
+.quick-links :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:650px){.site-footer .footer-grid{grid-template-columns:1fr;gap:1rem}}
 .schedule-head,.applied,#filters summary,#filters .available-only{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .schedule-head h2,#schedule h3,#schedule summary{color:var(--gold);margin:0}
 .schedule-head span,.show-row small{color:var(--muted)}

@@ -21,7 +21,7 @@
             </div>
         </form>
     </div>
-    <div class="movies-container">
+    <div class="movies-container" id="movies" tabindex="-1">
     {% for movie in movies %}
         {% set title=L(movie.PersianTitle or movie.Title,movie.Title) %}
         <article class="movie-card">
