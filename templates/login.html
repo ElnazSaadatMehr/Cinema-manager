@@ -10,10 +10,14 @@
 <div class="form-container">
     <div class="text-center mb-1">
         <h1 class="text-gold">🎬 {{L('خوش آمدید','Welcome Back')}}</h1>
-        <p class="text-muted">{{L('وارد حساب سینما آنلاین شوید','Sign in to your CinemaOnline account')}}</p>
+        <p class="text-muted">
+            {% if booking and booking.next=='tickets' %}{{L('برای دیدن بلیت‌هایتان وارد شوید.','Sign in to view your tickets.')}}
+            {% elif booking %}{{L('بعد از ورود، رزرو را ادامه می‌دهید.','Your booking will resume after sign-in.')}}
+            {% else %}{{L('وارد حساب سینما آنلاین شوید','Sign in to your CinemaOnline account')}}{% endif %}
+        </p>
     </div>
     
-    <form action="{{ url_for('login') }}" method="POST" id="loginForm">
+    <form action="{{ url_for('login',**(booking or {})) }}" method="POST" id="loginForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label for="username">👤 {{L('نام کاربری یا موبایل','Username or mobile')}}</label>

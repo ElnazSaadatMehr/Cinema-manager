@@ -350,9 +350,17 @@ def index():
                            current_search=search_query, current_genre=genre_filter)
 
 
+def login_params():
+    if request.args.get('next')=='tickets':
+        return {'next':'tickets'}
+    if not request.args.get('book', type=int):
+        return {}
+    return {k:request.args[k] for k in ('book','cinema','hall','day','start') if k in request.args}
+
+
 @app.route('/login_page')
 def login_page():
-    return render_template('login.html')
+    return render_template('login.html',booking=login_params())
 
 
 @app.route('/register_page')
@@ -442,17 +450,18 @@ def register():
 
 @app.route('/login', methods=['POST'])
 def login():
+    booking=login_params()
     username = request.form.get('username', '').strip()
     password = request.form.get('password', '')
 
     if not username or not password:
         flash('Please enter both username and password.', 'error')
-        return redirect(url_for('login_page'))
+        return redirect(url_for('login_page',**booking))
 
     key = f"{request.remote_addr}|{username.lower()}"
     if len(_recent_failures(key)) >= LOGIN_MAX_FAILURES:
         flash('Too many failed login attempts. Please wait a few minutes and try again.', 'error')
-        return redirect(url_for('login_page'))
+        return redirect(url_for('login_page',**booking))
 
     with db() as conn:
         cursor = conn.cursor()
@@ -468,17 +477,18 @@ def login():
         session['lang']=lang
         if len(user)>5 and user[5]:
             from members import challenge
+            session['booking']=booking
             return challenge(user[0],'login')
         session['version'] = user[4] if len(user)>4 else 0
         session['username'] = user[0]         # the name exactly as stored in the database
         session['role'] = user[2]
         session['first_name'] = user[3]
         flash(f'Welcome back, {user[3]}!', 'success')
-        return redirect(url_for('index'))
+        return redirect(members.login_destination(booking))
 
     _failed_logins.setdefault(key, []).append(time.monotonic())
     flash('Invalid username or password.', 'error')
-    return redirect(url_for('login_page'))
+    return redirect(url_for('login_page',**booking))
 
 
 @app.route('/logout', methods=['POST'])

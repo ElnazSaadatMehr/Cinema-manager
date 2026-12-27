@@ -44,7 +44,7 @@
             <div class="booking-section">
                 {% if movie.MovieStatus=='ComingSoon' %}{{L('به‌زودی','Coming soon')}}
                 {% elif session.username %}<button class="btn btn-book btn-lg" data-film-id="{{movie.FilmID}}" data-movie-title="{{title}}">{{L('رزرو بلیت','Book Ticket')}}</button>
-                {% else %}<a class="btn btn-primary btn-lg" href="/login_page">{{L('ورود برای خرید','Login to Book')}}</a>{% endif %}
+                {% else %}<a class="btn btn-primary btn-lg" href="{{url_for('login_page',book=movie.FilmID)}}">{{L('ورود برای خرید','Login to Book')}}</a>{% endif %}
             </div>
         </article>
     {% else %}

@@ -14,7 +14,7 @@ from email.message import EmailMessage
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from localization import iso_date
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
-                   request, session)
+                   request, session, url_for)
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from database import db, SESSION_STARTS_AT
@@ -83,6 +83,12 @@ def digest(code):
     return hmac.new(current_app.secret_key.encode(),code.encode(),hashlib.sha256).hexdigest()
 
 
+def login_destination(params):
+    if params.get('next')=='tickets':
+        return url_for('my_tickets',_anchor='tickets')
+    return url_for('index',**params)
+
+
 def challenge(name,purpose):
     code=f'{secrets.randbelow(1000000):06}'
     with db() as conn:
@@ -133,8 +139,11 @@ def verify():
             return redirect('/login_page')
         if purpose=='login':
             user=c.execute('SELECT Username,Role,FirstName,AuthVersion FROM [User] WHERE Username=?',(name,)).fetchone()
+            booking=session.pop('booking',None)
             clear_login()
             session.update(username=user[0],role=user[1],first_name=user[2],version=user[3])
+            if booking:
+                return redirect(login_destination(booking))
         elif purpose=='phone':
             c.execute("UPDATE [User] SET PhoneVerified=1 WHERE Username=? AND Phone IS NOT NULL",(name,))
         else:
