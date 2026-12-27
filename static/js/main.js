@@ -42,13 +42,9 @@ document.addEventListener('click', function(e) {
 function togglePassword(fieldId, button) {
     const field = document.getElementById(fieldId);
     
-    if (field.type === 'password') {
-        field.type = 'text';
-        button.textContent = '🙈';
-    } else {
-        field.type = 'password';
-        button.textContent = '👁️';
-    }
+    const show = field.type === 'password';
+    field.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(show));
 }
 
 // Form Validation

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_password.html' import password_field %}
 
 {% block title %}{{L('ورود | سینما آنلاین','Login | CinemaOnline')}}{% endblock %}
 
@@ -22,15 +23,7 @@
         
         <div class="form-group">
             <label for="password">🔒 {{L('رمز عبور','Password')}}</label>
-            <div style="position: relative;">
-                <input type="password" id="password" name="password" class="form-control" 
-                       placeholder="{{L('رمز عبور را وارد کنید','Enter your password')}}" required>
-                <button type="button" onclick="togglePassword('password', this)" 
-                        style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); 
-                               background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.2rem;">
-                    👁️
-                </button>
-            </div>
+            {{password_field('password',L('رمز عبور را وارد کنید','Enter your password'))}}
         </div>
         
         <button type="submit" class="btn btn-primary w-100 btn-lg">
