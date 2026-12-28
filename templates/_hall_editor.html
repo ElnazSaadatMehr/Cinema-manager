@@ -1,0 +1,43 @@
+<details id="halls" {{'open' if 'cid' in request.args or 'new' in request.args}}>
+<summary>{{L('سالن و نقشهٔ صندلی','Halls & seat map')}}</summary>
+<div class="hall-tabs">
+{% for h in halls %}
+<a href="/manage?cid={{h.CinemaID}}&hall={{h.HallNumber}}#halls" {% if h==selected %}aria-current="true"{% endif %}>
+<bdi>{{h.CinemaName}}</bdi> · {{L('سالن','Hall')}} {{h.HallNumber|num}} ({{h.Capacity|num}})</a>
+{% endfor %}
+<a href="/manage?new=1#halls" {% if not selected %}aria-current="true"{% endif %}>＋ {{L('سالن جدید','New hall')}}</a>
+</div>
+{% if 'cid' in request.args %}{% for category,msg in get_flashed_messages(with_categories=true) %}
+<p role="status" class="alert alert-{{'danger' if category=='error' else category}}">{{msg|localized}}</p>
+{% endfor %}{% endif %}
+{% macro identity() %}
+<input type="hidden" name="cinema" value="{{selected.CinemaID}}">
+<input type="hidden" name="hall" value="{{selected.HallNumber}}">
+{% endmacro %}
+<form method="post" id="hallSize">
+{% if selected %}{{action('resize')}}{{identity()}}
+{% else %}{{action('hall')}}{{cinema()}}{{field('hall','شماره سالن جدید','','number')}}{% endif %}
+<label>{{L('تعداد ردیف','Rows')}}<input type="number" name="rows" required min="1" max="60" value="{{lengths|length if lengths else 10}}"></label>
+<label>{{L('صندلی هر ردیف','Seats per row')}}<input type="number" name="seats" required min="1" max="60" value="{{lengths|max if lengths else 20}}"></label>
+<label>{{L('تعداد متفاوت در هر ردیف (اختیاری)','Custom row sizes (optional)')}}<input name="lengths" dir="ltr" value="{{lengths|join(',') if lengths|unique|list|length>1 else ''}}" placeholder="12, 14, 14, 12"></label>
+<button type="submit">{{L('ذخیرهٔ چیدمان','Save layout') if selected else L('ساخت سالن','Create hall')}}</button>
+</form>
+<p class="text-muted">{{L('برای ردیف‌های متفاوت، تعداد صندلی‌ها را از ردیف اول با ویرگول جدا کنید. برای چیدمان یکسان، این کادر را خالی بگذارید.','For uneven rows, enter comma-separated sizes starting with row 1. Leave blank for equal rows.')}}</p>
+<strong id="layoutCount" aria-live="polite"></strong>
+<div id="hallMap" dir="ltr">
+{% for row,items in layout|groupby('RowNo') %}
+<div class="seat-row"><span class="seat-row-label">{{row|num}}</span>
+{% for a in items %}
+<button type="button" data-row="{{row}}" data-seat="{{a.SeatNo}}" data-kind="{{a.SeatType or 'Normal'}}" data-extra="{{a.Extra|int}}" title="{{a.SeatType|tr}} +{{a.Extra|toman}}" class="seat {{'seat-free' if a.Enabled else 'off'}} {{a.SeatType|lower if a.SeatType}} {{'aisle' if a.Aisle}}">{{a.SeatNo|num}}</button>
+{% endfor %}</div>{% endfor %}
+</div>
+{% if selected %}
+<p>{{L('برای تغییر نوع، قیمت یا راهرو، روی صندلی کلیک کنید.','Select a seat to edit its type, price or aisle.')}}</p>
+<form method="post" id="seatEditor">{{action('seat')}}{{identity()}}
+{{field('row','ردیف','','number')}}{{field('number','صندلی','','number')}}
+<label>{{L('نوع صندلی','Seat type')}}<select name="kind">{% for kind in ['Normal','VIP','Special','Wheelchair'] %}<option value="{{kind}}">{{kind|tr}}</option>{% endfor %}</select></label>
+{{field('extra','اضافه قیمت',0,'number')}}<label>{{L('فعال','Enabled')}}<input name="enabled" type="checkbox" checked></label><label>{{L('راهرو در سمت راست','Aisle on right')}}<input name="aisle" type="checkbox"></label>
+<button>{{L('افزودن / ویرایش','Add / edit')}}</button></form>
+{% endif %}
+</details>
+<script src="/static/js/halls.js" defer></script>

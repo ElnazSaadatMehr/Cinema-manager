@@ -6,10 +6,10 @@ import uuid
 import pyodbc
 from PIL import Image,UnidentifiedImageError
 from flask import (Blueprint, session, abort, flash, render_template, request, redirect,
-                   current_app)
+                   current_app, url_for)
 from orders import SHOW, audit, scope, require, signed, expire, Invalid
 from database import db, SESSION_STARTS_AT
-from localization import iso_date, month_key
+from localization import iso_date, month_key, lang, digits
 
 bp=Blueprint('manage',__name__)
 
@@ -125,11 +125,45 @@ def schedule(c,cinema,f):
                 FROM Favorite F JOIN Movie M ON M.FilmID=F.FilmID WHERE F.FilmID=?""",(film,))
 
 
+def save_layout(c,cid,f):
+    hall,r,n=map(int,(f['hall'],f['rows'],f['seats']))
+    require(1<=r<=60 and 1<=n<=60 and hall>0,'ابعاد سالن نامعتبر')
+    custom=f.get('lengths','').strip().replace('،',',')
+    lengths=[int(x) for x in custom.split(',')] if custom else [n]*r
+    require(len(lengths)==r and all(1<=v<=60 for v in lengths),
+            lang('برای هر ردیف یک عدد بین ۱ تا ۶۰ وارد کنید.','Enter one size from 1 to 60 per row.'))
+    key=(cid,hall)
+    exists=c.execute('SELECT Capacity FROM Hall WITH(UPDLOCK,HOLDLOCK) WHERE CinemaID=? AND HallNumber=?',key).fetchone()
+    if f['action']=='hall':
+        require(not exists,lang('این سالن موجود است. برای ویرایش آن را انتخاب کنید.','Hall already exists. Select it to edit.'))
+        c.execute('INSERT Hall(CinemaID,HallNumber,Capacity) VALUES(?,?,?)',key+(sum(lengths),))
+    else:
+        require(exists,lang('سالن پیدا نشد.','Hall not found.'))
+    # Keep every seat inside the new outline, including its type, price and aisle.
+    limits=','.join(f'({i},?)' for i in range(1,r+1))
+    params=tuple(lengths)+key
+    outside=f"""LEFT JOIN (VALUES {limits}) L(R,N) ON L.R=A.RowNo
+        WHERE A.CinemaID=? AND A.HallNumber=? AND (L.R IS NULL OR A.SeatNo>L.N)"""
+    if exists:
+        ticket=c.execute(f"""SELECT TOP 1 A.RowNo,A.SeatNo FROM Ticket A WITH(HOLDLOCK)
+            {outside} ORDER BY A.RowNo,A.SeatNo""",params).fetchone()
+        if ticket:
+            raise Invalid(lang(f'ردیف {digits(ticket[0])}، صندلی {digits(ticket[1])} سابقهٔ بلیت دارد و قابل حذف نیست.',
+                               f'Row {ticket[0]}, seat {ticket[1]} has ticket history and cannot be removed.'))
+        c.execute(f'DELETE A FROM Seat A {outside}',params)
+    c.execute(f"""WITH nums AS (SELECT TOP (60) ROW_NUMBER() OVER(ORDER BY object_id) n FROM sys.all_objects ORDER BY object_id)
+        INSERT Seat(CinemaID,HallNumber,RowNo,SeatNo,SeatType)
+        SELECT ?,?,L.R,B.n,'Normal' FROM (VALUES {limits}) L(R,N) JOIN nums B ON B.n<=L.N
+        WHERE NOT EXISTS (SELECT 1 FROM Seat A WHERE A.CinemaID=? AND A.HallNumber=? AND A.RowNo=L.R AND A.SeatNo=B.n)""",
+        key+params)
+    c.execute('UPDATE Hall SET Capacity=? WHERE CinemaID=? AND HallNumber=?',(sum(lengths),)+key)
+
+
 def change(c,admin,ids):
     f=request.form
     action=f['action']
     cid=f.get('cinema',type=int)
-    if not admin and (cid not in ids or action not in ('show','cancel','seat','hall','price')):
+    if not admin and (cid not in ids or action not in ('show','cancel','seat','hall','resize','price')):
         abort(403)
     detail=cid
     if action=='movie':
@@ -154,16 +188,12 @@ def change(c,admin,ids):
             require(cid,'سینما را انتخاب کنید.')
             c.execute('INSERT UserCinema VALUES(?,?,?)',(name,cid,int('manager' in f and role=='Staff')))
         detail=f'{name} {role} {cid}'
-    elif action=='hall':
-        hall,r,n=map(int,(f['hall'],f['rows'],f['seats']))
-        require(1<=r<=60 and 1<=n<=60 and hall>0,'ابعاد سالن نامعتبر')
-        c.execute('INSERT Hall(CinemaID,HallNumber,Capacity) VALUES(?,?,?)',(cid,hall,r*n))
-        c.execute("""WITH nums AS (SELECT TOP 60 ROW_NUMBER() OVER(ORDER BY object_id) n FROM sys.all_objects)
-          INSERT Seat(CinemaID,HallNumber,RowNo,SeatNo,SeatType)
-          SELECT ?,?,A.n,B.n,'Normal' FROM nums A CROSS JOIN nums B WHERE A.n<=? AND B.n<=?""",(cid,hall,r,n))
+    elif action in ('hall','resize'):
+        save_layout(c,cid,f)
+        detail=f"{cid} / {f['hall']}"
     elif action=='seat':
         hall,r,n=map(int,(f['hall'],f['row'],f['number']))
-        require(min(hall,r,n)>0 and f['kind'] in ('Normal','VIP','Wheelchair','Special'),'صندلی نامعتبر')
+        require(hall>0 and 1<=r<=60 and 1<=n<=60 and f['kind'] in ('Normal','VIP','Wheelchair','Special'),'صندلی نامعتبر')
         identity=(cid,hall,r,n)
         if 'enabled' not in f:
             require(not c.execute(f"""SELECT TOP 1 QRCode FROM Ticket T {SHOW} WHERE T.CinemaID=? AND T.HallNumber=?
@@ -230,6 +260,9 @@ def manage():
                 flash(str(e) if isinstance(e,Invalid) else 'اطلاعات نامعتبر، تکراری یا ناسازگار است.','error')
             else:
                 flash('ثبت شد','success')
+            if request.form.get('action') in ('hall','resize','seat'):
+                return redirect(url_for('manage.manage',cid=request.form.get('cinema',type=int),
+                                        hall=request.form.get('hall',type=int),_anchor='halls'))
             return redirect('/manage')
         expire(c)
         films=c.execute("""SELECT M.*,
@@ -267,9 +300,18 @@ def manage():
             users=c.execute('SELECT Username,Role FROM [User]').fetchall()
             reviews=c.execute('SELECT * FROM Review').fetchall()
             logs=c.execute('SELECT TOP 100 * FROM AuditLog ORDER BY ID DESC').fetchall()
-        hall=c.execute(f"SELECT * FROM Hall S WHERE {clause}").fetchall()
+        hall=c.execute(f"""SELECT S.*,C.CinemaName FROM Hall S JOIN Cinema C ON C.CinemaID=S.CinemaID
+                           WHERE {clause} ORDER BY S.CinemaID,S.HallNumber""").fetchall()
+        selected=next((h for h in hall if (h.CinemaID,h.HallNumber)==
+                       (request.args.get('cid',type=int),request.args.get('hall',type=int))),None)
+        if not selected and hall and 'new' not in request.args:
+            selected=hall[0]
         layout=c.execute(f"""SELECT * FROM Seat S WHERE {clause} AND S.CinemaID=? AND S.HallNumber=?
-          ORDER BY RowNo,SeatNo""",(request.args.get('cid',0,type=int),request.args.get('hall',0,type=int))).fetchall()
+          ORDER BY RowNo,SeatNo""",(selected.CinemaID,selected.HallNumber)).fetchall() if selected else []
+        widths={}
+        for seat in layout:
+            widths[seat.RowNo]=seat.SeatNo
+        lengths=[widths.get(i,0) for i in range(1,max(widths,default=0)+1)]
         return render_template('manage.html',admin=admin,cinemas=cinemas,films=films,shows=shows,halls=hall,
-                               layout=layout,charts=charts,sales=sales,users=users,reviews=reviews,logs=logs,
+                               selected=selected,lengths=lengths,layout=layout,charts=charts,sales=sales,users=users,reviews=reviews,logs=logs,
                                stats=stats,today=date.today())

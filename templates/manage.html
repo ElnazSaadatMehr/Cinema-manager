@@ -60,13 +60,7 @@
 {% for r in reviews %}<form method="post">{{action('review')}}<input type="hidden" name="film" value="{{r.FilmID}}"><input type="hidden" name="name" value="{{r.Username}}">{{r.Username}} · {{r.Body}}<button>{{L('نمایش','Show') if r.Hidden else L('مخفی کردن','Hide')}}</button></form>{% endfor %}</details>
 <details><summary>{{L('۱۰۰ عملیات اخیر','Last 100 actions')}}</summary>{% for l in logs %}<p>{{l.CreatedAt|localdate}} · <bdi>{{l.Actor}}</bdi> · {{l.ActionName|tr}} · <bdi>{{audit_detail(l)}}</bdi></p>{% endfor %}</details>
 {% endif %}
-<details {{'open' if layout}}><summary>{{L('سالن و نقشهٔ صندلی','Halls & seat map')}}</summary>
-{% for h in halls %}<a href="/manage?cid={{h.CinemaID}}&hall={{h.HallNumber}}">{{L('سینما','Cinema')}} {{h.CinemaID|num}} {{L('سالن','Hall')}} {{h.HallNumber|num}} ({{h.Capacity|num}})</a> · {% endfor %}
-<div dir="ltr" style="overflow:auto">{% for row,items in layout|groupby('RowNo') %}<div class="seat-row" style="width:max-content">{{row|num}} {% for a in items %}<span title="{{a.SeatType|tr}} +{{a.Extra|toman}}" class="seat {{'seat-free' if a.Enabled else 'off'}} {{a.SeatType|lower if a.SeatType}} {{'aisle' if a.Aisle}}">{{a.SeatNo|num}}</span>{% endfor %}</div>{% endfor %}</div>
-<form method="post">{{action('hall')}}{{cinema()}}{{field('hall','شماره سالن جدید','','number')}}{{field('rows','تعداد ردیف',10,'number')}}{{field('seats','صندلی هر ردیف',20,'number')}}<button>{{L('ساخت سالن','Create hall')}}</button></form>
-<form method="post">{{action('seat')}}{{cinema()}}{{field('hall','سالن','','number')}}{{field('row','ردیف','','number')}}{{field('number','صندلی','','number')}}
-<select name="kind">{% for kind in ['Normal','VIP','Special','Wheelchair'] %}<option value="{{kind}}">{{kind|tr}}</option>{% endfor %}</select>
-{{field('extra','اضافه قیمت',0,'number')}}<label>{{L('فعال','Enabled')}}<input name="enabled" type="checkbox" checked></label><label>{{L('راهرو در سمت راست','Aisle on right')}}<input name="aisle" type="checkbox"></label><button>{{L('افزودن / ویرایش','Add / edit')}}</button></form></details>
+{% include '_hall_editor.html' %}
 <details><summary>{{L('برنامه‌ریزی سانس‌ها','Schedule showtimes')}}</summary>
 <form method="post">{{action('show')}}{{cinema()}}{{movie()}}{{field('hall','سالن','','number')}}{{field('day','تاریخ شروع','','date')}}{{field('days','تعداد روز',1,'number')}}{{field('start','آغاز','','time')}}{{field('end','پایان','','time')}}{{field('price','قیمت پایه','','number')}}{{field('show','شناسه فقط برای ویرایش','','number',false)}}<button>{{L('ثبت برنامه','Save schedule')}}</button></form></details>
 <details><summary>{{L('سانس‌ها و درصد اشغال','Showtimes & occupancy')}}</summary>
