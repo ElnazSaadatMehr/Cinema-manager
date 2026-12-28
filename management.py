@@ -263,7 +263,10 @@ def manage():
             if request.form.get('action') in ('hall','resize','seat'):
                 return redirect(url_for('manage.manage',cid=request.form.get('cinema',type=int),
                                         hall=request.form.get('hall',type=int),_anchor='halls'))
-            return redirect('/manage')
+            section=request.form.get('action')
+            if section in ('price','cancel'):
+                section='occupancy'
+            return redirect(url_for('manage.manage',_anchor=section))
         expire(c)
         films=c.execute("""SELECT M.*,
           (SELECT STRING_AGG(Genre,',') FROM MovieGenre WHERE FilmID=M.FilmID) Genre,

@@ -1,4 +1,4 @@
-<details id="halls" {{'open' if 'cid' in request.args or 'new' in request.args}}>
+<details id="halls" data-hint="{{L('چیدمان، ظرفیت و نوع صندلی','Layout, capacity and seat types')}}" {{'open' if 'cid' in request.args or 'new' in request.args}}>
 <summary>{{L('سالن و نقشهٔ صندلی','Halls & seat map')}}</summary>
 <div class="hall-tabs">
 {% for h in halls %}
@@ -7,9 +7,6 @@
 {% endfor %}
 <a href="/manage?new=1#halls" {% if not selected %}aria-current="true"{% endif %}>＋ {{L('سالن جدید','New hall')}}</a>
 </div>
-{% if 'cid' in request.args %}{% for category,msg in get_flashed_messages(with_categories=true) %}
-<p role="status" class="alert alert-{{'danger' if category=='error' else category}}">{{msg|localized}}</p>
-{% endfor %}{% endif %}
 {% macro identity() %}
 <input type="hidden" name="cinema" value="{{selected.CinemaID}}">
 <input type="hidden" name="hall" value="{{selected.HallNumber}}">

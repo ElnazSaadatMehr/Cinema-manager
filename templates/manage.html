@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/manage.css">{% endblock %}
+{% block extra_js %}<script src="/static/js/manage.js" defer></script>{% endblock %}
 {% macro field(k,title,v='',kind='text',required=true) %}
 <label>{{title|tr}}
 {% if kind=='date' %}<input name="{{k}}" type="{{L('text','date')}}" dir="ltr" placeholder="{{L('۱۴۰۵/۱۰/۰۱','YYYY-MM-DD')}}" value="{{v|input_date}}" {{'required' if required}}>
@@ -13,22 +15,30 @@
 <label>{{L('فیلم','Movie')}}<select name="film">{% if optional %}<option value="">{{L('همه','All')}}</option>{% endif %}{% for f in films %}<option value="{{f.FilmID}}">{{f.FilmID|num}} · {{f.Title}}</option>{% endfor %}</select></label>
 {% endmacro %}
 {% block content %}
-<section class="panel">
+<section class="management">
+<div class="manage-heading">
 <h1>{{L('مدیریت سینما','Cinema management')}}</h1>
 <a href="/dashboard">{{L('رزروها، صندوق و خروجی گزارش','Bookings, checkout & CSV export')}}</a>
-<h2>{{L('خالص فروش','Net sales')}}: {{(sales|sum(attribute='Amount')-sales|sum(attribute='Returned'))|toman}}</h2>
-<p>{{L('امروز','Today')}} {{charts['روز'][today]|toman}} · {{L('این ماه','This month')}} {{charts['ماه'][month_key(today)]|toman}}</p>
+</div>
+<div class="sales-strip">
+<div>{{L('خالص فروش','Net sales')}}<strong>{{(sales|sum(attribute='Amount')-sales|sum(attribute='Returned'))|toman}}</strong></div>
+<div>{{L('فروش امروز','Today')}}<strong>{{charts['روز'][today]|toman}}</strong></div>
+<div>{{L('فروش این ماه','This month')}}<strong>{{charts['ماه'][month_key(today)]|toman}}</strong></div>
+<div>{{L('بلیت فروخته‌شده','Tickets sold')}}<strong>{{sales|length|num}}</strong></div>
+</div>
+<div class="manage-tools">
+<details id="charts" data-hint="{{L('نمودارها و آمار پرداخت','Charts and payment statistics')}}"><summary>{{L('گزارش فروش','Sales report')}}</summary>
 {% if stats %}<p>{{L('سفارش‌های پرداخت‌شده','Paid orders')}}: {{stats.PaidOrders|num}} · {{L('منقضی','Expired')}}: {{stats.Expired|num}} · {{L('لغو','Cancelled')}}: {{stats.Cancelled|num}} · {{L('تلاش ناموفق','Failed attempts')}}: {{stats.Failed|num}} · {{L('موفقیت پرداخت','Payment success')}}: {{(((stats.Attempts-stats.Failed)*100/stats.Attempts)|round(1) if stats.Attempts else 0)|num}}%</p>{% endif %}
 <p>{{L('فروش اولیه','Gross sales')}}: {{sales|sum(attribute='Amount')|toman}} · {{L('استرداد','Refunds')}}: {{sales|sum(attribute='Returned')|toman}} · {{L('بلیت فروخته‌شده','Tickets sold')}}: {{sales|length|num}}</p>
-<details><summary>{{L('نمودارهای خالص فروش به تاریخ خرید','Net sales by purchase date')}}</summary>
+<h3>{{L('نمودارهای خالص فروش به تاریخ خرید','Net sales by purchase date')}}</h3>
 {% for label,data in charts.items() %}
 <h3>{{label|tr}}</h3>
 {% for k,v in data.items() %}<p><bdi>{{k|localdate if label=='روز' else k|tr}}</bdi> <meter min="0" max="{{[1,data.values()|max]|max}}" value="{{v}}"></meter> {{v|toman}}</p>{% endfor %}
 {% endfor %}</details>
 {% if admin %}
-<details><summary>{{L('فیلم‌ها · افزودن، ویرایش یا بایگانی','Movies · Add, edit or archive')}}</summary>
+<details id="movie" data-hint="{{L('افزودن، ویرایش یا بایگانی','Add, edit or archive')}}"><summary>{{L('فیلم‌ها','Movies')}}</summary>
 {% for m in [none]+films %}
-<details><summary>{{m.Title if m else L('فیلم جدید','New movie')}}</summary>
+<details name="movie-record"><summary>{{m.Title if m else L('＋ فیلم جدید','＋ New movie')}}</summary>
 <form method="post" enctype="multipart/form-data">{{action('movie')}}
 {% if m %}<input type="hidden" name="id" value="{{m.FilmID}}">{% endif %}
 {% for k,title in [('Title','عنوان اصلی'),('PersianTitle','عنوان فارسی'),('ImdbID','شناسه IMDb'),('AgeRating','رده سنی'),('Director','کارگردان'),('Producer','تهیه‌کننده'),('Description','خلاصه'),('Genre','ژانرها با ویرگول'),('Language','زبان‌ها با ویرگول'),('FullName','بازیگران با ویرگول')] %}
@@ -38,36 +48,47 @@
 {{field('release','انتشار','%04d-%02d-%02d'|format(m.ReleaseYear,m.ReleaseMonth,m.ReleaseDay) if m else '','date')}}
 {{field('trailer','لینک مستقیم تریلر HTTPS',m.TrailerURL if m else '','url',false)}}
 {{field('PosterURL','پوستر','','file',false)}}{{field('BannerURL','بنر','','file',false)}}
-<select name="state">{% for state in ['NowShowing','Draft','ComingSoon','Archived'] %}<option value="{{state}}" {{'selected' if m and m.MovieStatus==state}}>{{state|tr}}</option>{% endfor %}</select><button>{{L('ذخیره','Save')}}</button>
+<label>{{L('وضعیت اکران','Status')}}<select name="state">{% for state in ['NowShowing','Draft','ComingSoon','Archived'] %}<option value="{{state}}" {{'selected' if m and m.MovieStatus==state}}>{{state|tr}}</option>{% endfor %}</select></label><button>{{L('ذخیره','Save')}}</button>
 </form></details>
 {% endfor %}</details>
-<details><summary>{{L('سینماها','Cinemas')}}</summary>
+<details id="cinema" data-hint="{{L('مشخصات و تنظیمات شعب','Branch details and settings')}}"><summary>{{L('سینماها','Cinemas')}}</summary>
 {% for c in [none]+cinemas %}
+<details name="cinema-record"><summary>{{c.CinemaName if c else L('＋ سینمای جدید','＋ New cinema')}}</summary>
 <form method="post">{{action('cinema')}}
-{% if c %}<input type="hidden" name="cinema" value="{{c.CinemaID}}">{{c.CinemaID|num}}{% else %}{{L('سینمای جدید','New cinema')}}{% endif %}
+{% if c %}<input type="hidden" name="cinema" value="{{c.CinemaID}}">{% endif %}
 {{field('name','نام',c.CinemaName)}}{{field('phone','تلفن',c.Phone1)}}{{field('province','استان',c.Province)}}{{field('city','شهر',c.City)}}{{field('street','نشانی',c.Street)}}
 {{field('gap','فاصله نظافت (دقیقه)',c.GapMinutes if c else 15,'number')}}{{field('cash','مهلت حضوری (دقیقه قبل از شروع)',c.CashMinutes if c else 30,'number')}}
-<button>{{L('ذخیره','Save')}}</button></form>{% endfor %}</details>
-<details><summary>{{L('کاربران و دسترسی','Users & permissions')}}</summary>
-<form method="post">{{action('role')}}<select name="name">{% for u in users %}<option value="{{u.Username}}">{{u.Username}} · {{u.Role|tr}}</option>{% endfor %}</select>
-<select name="role">{% for role in ['Customer','Operator','Staff','Admin'] %}<option value="{{role}}">{{role|tr}}</option>{% endfor %}</select>
+<button>{{L('ذخیره','Save')}}</button></form></details>{% endfor %}</details>
+<details id="role" data-hint="{{L('تعیین نقش و شعبه','Assign roles and branches')}}"><summary>{{L('کاربران و دسترسی','Users & permissions')}}</summary>
+<form method="post">{{action('role')}}<label>{{L('کاربر','User')}}<select name="name">{% for u in users %}<option value="{{u.Username}}">{{u.Username}} · {{u.Role|tr}}</option>{% endfor %}</select></label>
+<label>{{L('نقش','Role')}}<select name="role">{% for role in ['Customer','Operator','Staff','Admin'] %}<option value="{{role}}">{{role|tr}}</option>{% endfor %}</select></label>
 {{cinema(true)}}<label>{{L('مدیر شعبه (کارمند)','Branch manager (Staff)')}}<input type="checkbox" name="manager"></label><button>{{L('جایگزینی نقش و شعبه','Replace role and branch')}}</button></form>
 </details>
-<details><summary>{{L('کد تخفیف','Discount codes')}}</summary>
+<details id="coupon" data-hint="{{L('درصد، اعتبار و محدودیت‌ها','Discounts, expiry and limits')}}"><summary>{{L('کد تخفیف','Discount codes')}}</summary>
 <form method="post">{{action('coupon')}}{{cinema(true)}}{{movie(true)}}{{field('code','کد')}}{{field('percent','درصد',10,'number')}}{{field('limit','سقف',50000,'number')}}{{field('min','حداقل خرید',0,'number')}}{{field('ends','اعتبار','','date')}}{{field('uses','ظرفیت',100,'number')}}{{field('userlimit','سهم هر نفر',1,'number')}}<button>{{L('ایجاد','Create')}}</button></form>
 </details>
-<details><summary>{{L('مدیریت نظرات','Moderate reviews')}}</summary>
+<details id="review" data-hint="{{L('نمایش یا مخفی کردن دیدگاه‌ها','Show or hide reviews')}}"><summary>{{L('مدیریت نظرات','Moderate reviews')}}</summary>
+{% if not reviews %}<p>{{L('هنوز دیدگاهی ثبت نشده است.','No reviews yet.')}}</p>{% endif %}
 {% for r in reviews %}<form method="post">{{action('review')}}<input type="hidden" name="film" value="{{r.FilmID}}"><input type="hidden" name="name" value="{{r.Username}}">{{r.Username}} · {{r.Body}}<button>{{L('نمایش','Show') if r.Hidden else L('مخفی کردن','Hide')}}</button></form>{% endfor %}</details>
-<details><summary>{{L('۱۰۰ عملیات اخیر','Last 100 actions')}}</summary>{% for l in logs %}<p>{{l.CreatedAt|localdate}} · <bdi>{{l.Actor}}</bdi> · {{l.ActionName|tr}} · <bdi>{{audit_detail(l)}}</bdi></p>{% endfor %}</details>
+<details id="logs" data-hint="{{L('۱۰۰ عملیات اخیر','Last 100 actions')}}"><summary>{{L('تاریخچهٔ تغییرات','Activity log')}}</summary>{% for l in logs %}<p>{{l.CreatedAt|localdate}} · <bdi>{{l.Actor}}</bdi> · {{l.ActionName|tr}} · <bdi>{{audit_detail(l)}}</bdi></p>{% else %}<p>{{L('عملیاتی ثبت نشده است.','No activity yet.')}}</p>{% endfor %}</details>
 {% endif %}
 {% include '_hall_editor.html' %}
-<details><summary>{{L('برنامه‌ریزی سانس‌ها','Schedule showtimes')}}</summary>
+<details id="show" data-hint="{{L('تعیین فیلم، زمان و قیمت','Set movie, time and price')}}"><summary>{{L('برنامه‌ریزی سانس‌ها','Schedule showtimes')}}</summary>
 <form method="post">{{action('show')}}{{cinema()}}{{movie()}}{{field('hall','سالن','','number')}}{{field('day','تاریخ شروع','','date')}}{{field('days','تعداد روز',1,'number')}}{{field('start','آغاز','','time')}}{{field('end','پایان','','time')}}{{field('price','قیمت پایه','','number')}}{{field('show','شناسه فقط برای ویرایش','','number',false)}}<button>{{L('ثبت برنامه','Save schedule')}}</button></form></details>
-<details><summary>{{L('سانس‌ها و درصد اشغال','Showtimes & occupancy')}}</summary>
+<details id="occupancy" data-hint="{{L('بررسی ظرفیت، تغییر قیمت و لغو','Capacity, pricing and cancellation')}}"><summary>{{L('سانس‌ها و درصد اشغال','Showtimes & occupancy')}}</summary>
+{% if not shows %}<p>{{L('هنوز سانسی ثبت نشده است.','No showtimes yet.')}}</p>{% endif %}
 {% for s in shows %}<article>
 #{{s.ShowID|num}} · {{L('سینما','Cinema')}} {{s.CinemaID|num}} {{L('سالن','Hall')}} {{s.HallNumber|num}} · <bdi>{{s.Title}}</bdi> · {{s.ShowDate|localdate}} {{s.StartTime|hhmm}} · {{s.Sold|num}} {{L('از','of')}} {{s.ActiveSeats|num}} ({{((s.Sold*100/s.ActiveSeats)|round(1) if s.ActiveSeats else 0)|num}}%)
 {% if s.Cancelled %}{{L('لغو شده','Cancelled')}}{% else %}
 <form method="post">{{token()}}<input type="hidden" name="cinema" value="{{s.CinemaID}}"><input type="hidden" name="show" value="{{s.ShowID}}">{{field('price','قیمت',s.Price|int,'number')}}<button name="action" value="price">{{L('تغییر قیمت','Change price')}}</button><button name="action" value="cancel" onclick="return confirm('{{L('سانس لغو شود؟','Cancel showtime?')}}')">{{L('لغو سانس','Cancel showtime')}}</button></form>
 {% endif %}</article>{% endfor %}</details>
+</div>
+<dialog class="panel manage-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button type="button" class="dismiss" aria-label="{{L('بستن','Close')}}" autofocus>×</button>
+    </div>
+    <div class="dialog-content"></div>
+</dialog>
 </section>
 {% endblock %}
