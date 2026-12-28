@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
-{% block content %}<section class="panel">
+{% block content %}<section class="panel verify-panel">
 {% if purpose %}<h2>{{L('تأیید کد','Verify code')}}</h2>
 <p>{{L('کد ۶ رقمی را تا ۵ دقیقه وارد کنید. بازیابی فقط با ایمیل تأییدشده امکان‌پذیر است.','Enter the six-digit code within five minutes. Recovery requires a verified email.')}}</p>
 <form method="post">{{ token() }}<input required name="code" placeholder="{{L('کد','Code')}}" autocomplete="one-time-code">
 {% if purpose=='reset' %}<input required type="password" minlength="8" name="password" placeholder="{{L('رمز جدید','New password')}}">{% endif %}<button>{{L('تأیید','Verify')}}</button></form>{% endif %}
-<h2>{{L('بازیابی رمز','Reset password')}}</h2><form method="post">{{ token() }}<input required name="username" placeholder="{{L('نام کاربری','Username')}}"><button>{{L('درخواست کد','Request code')}}</button></form>
+<h2>{{L('بازیابی رمز','Reset password')}}</h2><form method="post">{{ token() }}<input required name="username" aria-label="{{L('نام کاربری','Username')}}" placeholder="{{L('نام کاربری','Username')}}"><button>{{L('درخواست کد','Request code')}}</button></form>
 </section>{% endblock %}

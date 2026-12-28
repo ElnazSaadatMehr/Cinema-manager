@@ -6,14 +6,13 @@
 {% block body_class %}cinema-bg{% endblock %}
 
 {% block content %}
-<center><a href="/verify">{{L('بازیابی رمز عبور','Reset password')}}</a> · {{L('ورود با نام کاربری یا موبایل تأییدشده','Sign in with a username or verified mobile number')}}</center>
 <div class="form-container">
     <div class="text-center mb-1">
         <h1 class="text-gold">🎬 {{L('خوش آمدید','Welcome Back')}}</h1>
         <p class="text-muted">
             {% if booking and booking.next=='tickets' %}{{L('برای دیدن بلیت‌هایتان وارد شوید.','Sign in to view your tickets.')}}
             {% elif booking %}{{L('بعد از ورود، رزرو را ادامه می‌دهید.','Your booking will resume after sign-in.')}}
-            {% else %}{{L('وارد حساب سینما آنلاین شوید','Sign in to your CinemaOnline account')}}{% endif %}
+            {% else %}{{L('ورود با نام کاربری یا موبایل تأییدشده','Sign in with a username or verified mobile number')}}{% endif %}
         </p>
     </div>
     
@@ -26,7 +25,10 @@
         </div>
         
         <div class="form-group">
-            <label for="password">🔒 {{L('رمز عبور','Password')}}</label>
+            <div class="login-password-label">
+                <label for="password">🔒 {{L('رمز عبور','Password')}}</label>
+                <a href="/verify">{{L('بازیابی رمز عبور','Reset password')}}</a>
+            </div>
             {{password_field('password',L('رمز عبور را وارد کنید','Enter your password'))}}
         </div>
         

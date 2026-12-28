@@ -3,6 +3,20 @@
     const drawer = document.getElementById('menuDrawer');
     const toggle = document.getElementById('collapseMenu');
     const mobile = matchMedia('(max-width: 960px)');
+    const theme = document.getElementById('themeToggle');
+    const root = document.documentElement;
+    function updateThemeLabel() {
+        const label = root.dataset.theme === 'light' ? theme.dataset.dark : theme.dataset.light;
+        theme.querySelector('span').textContent = label;
+        theme.title = label;
+        theme.setAttribute('aria-label', label);
+    }
+    theme.onclick = () => {
+        root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+        updateThemeLabel();
+        try { localStorage.setItem('cinema.theme', root.dataset.theme); } catch {}
+    };
+    updateThemeLabel();
     let compact = false;
     try { compact = localStorage.getItem('cinema.compactMenu') === '1'; } catch {}
 
