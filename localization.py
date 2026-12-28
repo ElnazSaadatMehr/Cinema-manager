@@ -56,6 +56,12 @@ def month_key(day):
 
 
 FA = {
+    'Two imprisoned men bond over a number of years, finding solace and eventual redemption.':
+        'اندی، بانکداری که به حبس ابد محکوم شده، در زندان شاوشنک با رد دوست می‌شود. در سال‌هایی که برای دیگران شبیه هم می‌گذرند، اندی با ساختن کتابخانه و دنبال کردن رؤیای آزادی، به زندگی خودش و هم‌بندی‌هایش معنای تازه‌ای می‌دهد.',
+    'A thief who steals corporate secrets through dream-sharing technology.':
+        'دام کاب با ورود به خواب دیگران، رازهایشان را می‌دزدد. این بار برای بازگشت به خانه باید کاری برعکس انجام دهد: ایده‌ای را در ذهن یک نفر بکارد، بی‌آنکه او متوجه شود. اما خاطرات کاب مأموریت گروه را به خطر می‌اندازند.',
+    'درامی اجتماعی درباره یک زوج ایرانی درگیر مسائل خانوادگی.':
+        'سیمین می‌خواهد برای آیندهٔ دخترش از ایران برود، اما نادر نمی‌خواهد پدر بیمارش را تنها بگذارد. وقتی سیمین خانه را ترک می‌کند، نادر برای مراقبت از پدرش زنی را استخدام می‌کند. یک اتفاق، زندگی دو خانواده را به هم گره می‌زند.',
     'CreditCard':'کارت بانکی','OnlineGateway':'درگاه آنلاین',
     'Paid':'پرداخت‌شده','Reserved':'رزرو شده','Failed':'ناموفق','Pending':'در انتظار پرداخت',
     'Cancelled':'لغو شده','Refunded':'مسترد شده','Expired':'منقضی شده','Used':'استفاده شده',
@@ -114,6 +120,8 @@ FA = {
 }
 
 EN = {
+    'درامی اجتماعی درباره یک زوج ایرانی درگیر مسائل خانوادگی.':
+        'Simin wants to move abroad for her daughter’s future. Nader wants to stay and care for his ailing father. When Simin moves out, Nader hires a caregiver, and a dispute draws both families into a search for the truth.',
     'NowShowing':'Now showing','ComingSoon':'Coming soon','CreditCard':'Credit card','OnlineGateway':'Online gateway',
     'عنوان':'Title','استان':'Province','شهر':'City','رده سنی':'Age rating','نوع صندلی':'Seat type',
     'تاریخ':'Date','بعد از ساعت':'After','حداقل قیمت پایه':'Minimum base price','حداکثر قیمت پایه':'Maximum base price',

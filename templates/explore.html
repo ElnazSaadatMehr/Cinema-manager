@@ -1,14 +1,33 @@
 {% extends 'base.html' %}
+{% block extra_css %}{% if m %}<link rel="stylesheet" href="/static/css/movie-detail.css">{% endif %}{% endblock %}
 {% block content %}
 <section class="panel">
 {% if m %}
-{% if m.BannerURL or m.PosterURL %}<img style="max-height:360px" src="{{m.BannerURL or m.PosterURL}}" alt="{{m.Title}}">{% endif %}
+<header class="film-detail">
+{% if m.PosterURL or m.BannerURL %}<img src="{{m.PosterURL or m.BannerURL}}" alt="{{m.Title}}">{% endif %}
 <h1><bdi>{{L(m.PersianTitle or m.Title,m.Title)}}</bdi></h1>
-<p dir="auto">{{m.Description or ''}}</p>
-<p>{{m.ReleaseYear|num}} · {{m.DurationMin|num}} {{L('دقیقه','minutes')}} · {{L('ردهٔ سنی','Age rating')}} <bdi>{{m.AgeRating or '—'}}</bdi> · {{L('کارگردان','Director')}} <bdi>{{m.Director or '—'}}</bdi> · {{L('تهیه‌کننده','Producer')}} <bdi>{{m.Producer or '—'}}</bdi></p>
-{% for k,v in meta.items() %}<p>{{k|tr}}: {% for item in v.split('، ') %}<bdi>{{item|tr}}</bdi>{{L('، ',', ') if not loop.last}}{% endfor %}</p>{% endfor %}
+<div class="film-tags">
+    <span>{{m.ReleaseYear|num}}</span>
+    <span>{{m.DurationMin|num}} {{L('دقیقه','minutes')}}</span>
+    {% if m.AgeRating %}<span>{{L('ردهٔ سنی','Age rating')}} <bdi dir="ltr">{{m.AgeRating|num}}</bdi></span>{% endif %}
+</div>
+<div class="film-description">
+    {% if m.Description %}
+    <h2>{{L('خلاصهٔ داستان','Synopsis')}}</h2>
+    <p dir="auto">{{m.Description|tr}}</p>
+    {% endif %}
+    <dl>
+        {% for k,v in [('کارگردان',m.Director),('تهیه‌کننده',m.Producer)] if v %}
+        <div><dt>{{k|tr}}</dt><dd><bdi>{{v}}</bdi></dd></div>
+        {% endfor %}
+        {% for k,v in meta.items() if v %}
+        <div><dt>{{k|tr}}</dt><dd>{% for item in v.split('، ') %}<bdi>{{item|tr}}</bdi>{{L('، ',', ') if not loop.last}}{% endfor %}</dd></div>
+        {% endfor %}
+    </dl>
+    <form action="/social/{{m.FilmID}}" method="post">{{token()}}<button name="fav">♡ {{L('افزودن / حذف از علاقه‌مندی','Add / remove favorite')}}</button></form>
+</div>
+</header>
 {% if m.TrailerURL %}<video style="max-width:100%" controls src="{{m.TrailerURL}}"></video>{% endif %}
-<form action="/social/{{m.FilmID}}" method="post">{{token()}}<button name="fav">♡ {{L('افزودن / حذف از علاقه‌مندی','Add / remove favorite')}}</button></form>
 {% endif %}
 {% set fields={'city':'شهر','province':'استان','cinema':'سینما','day':'تاریخ','after':'بعد از ساعت','min':'حداقل قیمت پایه','max':'حداکثر قیمت پایه','title':'عنوان','genre':'ژانر','age':'رده سنی','language':'زبان'} %}
 {% set sorts={'time':'نزدیک‌ترین','popular':'پرفروش','stars':'امتیاز','new':'جدید','cheap':'ارزان','expensive':'گران','cinema':'سینما'} %}
@@ -85,7 +104,8 @@
 {% else %}<p>{{L('سانسی پیدا نشد.','No showtimes found.')}}
 {% if not count %}<a href="{{'/explore' if m else '/'}}">{{L('مشاهدهٔ همه','Browse all')}}</a>{% endif %}</p>{% endfor %}
 </div>
-{% if m %}<h2>{{L('دیدگاه تماشاگران','Audience reviews')}}</h2>
+{% if m %}<h2 id="reviews">{{L('دیدگاه تماشاگران','Audience reviews')}}</h2>
+<p class="text-muted">{{L('بعد از ثبت ورود به سالن می‌توانید از ۱ تا ۱۰ امتیاز بدهید و نظرتان را بنویسید.','After check-in, rate the movie from 1 to 10 and leave a review.')}}</p>
 {% for r in reviews %}<article><bdi>{{r.Username}}</bdi> · {{r.Score|num}}/{{10|num}} · <bdi>{{r.Body}}</bdi>
 <form method="post" action="/social/{{m.FilmID}}">{{token()}}<button name="vote" value="{{r.Username}}">{{L('مفید بود','Helpful')}} ({{r.Votes|num}})</button></form></article>{% endfor %}
 <form method="post" action="/social/{{m.FilmID}}">{{token()}}<input required type="number" min="1" max="10" name="score" placeholder="{{L('۱ تا ۱۰','1–10')}}"><textarea maxlength="1000" name="body"></textarea><button>{{L('ثبت / ویرایش نظر','Submit / edit review')}}</button></form>
