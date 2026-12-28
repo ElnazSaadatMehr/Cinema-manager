@@ -1,4 +1,7 @@
-from flask import Blueprint, request, session, render_template, redirect, abort, flash
+from datetime import date, timedelta
+
+import jdatetime
+from flask import Blueprint, request, session, render_template, redirect, abort, flash, url_for
 from database import db, SESSION_STARTS_AT
 from orders import SHOW, require, signed, expire
 from localization import iso_date
@@ -6,10 +9,69 @@ from localization import iso_date
 bp=Blueprint('catalog',__name__)
 
 
+def sales_month(day, english):
+    """Return Gregorian query bounds for the calendar shown to the visitor."""
+    first=day.replace(day=1) if english else jdatetime.date.fromgregorian(date=day).replace(day=1)
+    following=(first+timedelta(days=32)).replace(day=1)
+    if english:
+        return first,following,first.strftime('%B %Y')
+    names='فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند'.split()
+    return first.togregorian(),following.togregorian(),f'{names[first.month-1]} {first.year}'
+
+
+@bp.get('/best-sellers')
+def popular():
+    today=date.today()
+    try:
+        day=date.fromisoformat(request.args.get('month',today.isoformat()))
+        if day.year<1888 or day>today:
+            abort(400)
+    except ValueError:
+        abort(400)
+    start,end,label=sales_month(day,session.get('lang')=='en')
+    with db() as conn:
+        # FinalPrice is the discounted ticket share; Payment.Amount may include snacks.
+        movies=conn.cursor().execute(f"""
+            WITH Sales AS (
+                SELECT S.FilmID, SUM(COALESCE(T.FinalPrice,P.Amount)) Revenue
+                FROM Ticket T {SHOW} JOIN Payment P ON T.PaymentID=P.PaymentID
+                WHERE P.PaymentStatus='Paid' AND T.TicketStatus='Paid'
+                  AND P.CompletedDate>=? AND P.CompletedDate<?
+                GROUP BY S.FilmID
+            )
+            SELECT M.FilmID,M.Title,M.PersianTitle,M.PosterURL,M.ReleaseYear,
+                   RANK() OVER(ORDER BY A.Revenue DESC) Position
+            FROM Sales A JOIN Movie M ON M.FilmID=A.FilmID
+            WHERE M.MovieStatus NOT IN ('Archived','Draft')
+            ORDER BY Position,M.FilmID""",(start,end)).fetchall()
+    return render_template('rankings.html',movies=movies,month=label,
+                           previous=start-timedelta(days=1) if start.year>1888 else None,
+                           following=end if end<=today else None)
+
+
+@bp.get('/top-rated')
+def stars():
+    with db() as conn:
+        movies=conn.cursor().execute("""
+            WITH Ratings AS (
+                SELECT FilmID,AVG(CAST(Score AS decimal(10,6))) Score,COUNT(Score) Votes
+                FROM Review WHERE Hidden=0 AND Score IS NOT NULL GROUP BY FilmID
+            )
+            SELECT M.FilmID,M.Title,M.PersianTitle,M.PosterURL,M.ReleaseYear,
+                   A.Score,A.Votes,CASE WHEN A.Votes>0 THEN
+                   RANK() OVER(ORDER BY A.Score DESC,A.Votes DESC) END Position
+            FROM Movie M LEFT JOIN Ratings A ON M.FilmID=A.FilmID
+            WHERE M.MovieStatus='NowShowing' OR (M.MovieStatus='ComingSoon' AND A.Votes>0)
+            ORDER BY A.Score DESC,A.Votes DESC,M.FilmID""").fetchall()
+    return render_template('rankings.html',movies=movies,month=None)
+
+
 @bp.get('/explore')
 @bp.get('/movie/<int:film>')
 def explore(film=None):
     a=request.args.copy()
+    if film is None and len(a)==1 and a.get('sort') in ('popular','stars'):
+        return redirect(url_for('catalog.'+a['sort']))
     for key in a:
         a[key]=a[key].strip()
     if a.get('day'):

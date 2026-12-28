@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% set heading=L('پرفروش‌های ماه','Monthly best sellers') if month else L('برترین‌های تماشاگران','Audience favorites') %}
+{% block title %}{{heading}} | {{L('سینما آنلاین','CinemaOnline')}}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/rankings.css">{% endblock %}
+{% block content %}
+<section class="rankings">
+    <header>
+        <h1>{{heading}}</h1>
+        {% if month %}
+        <nav class="rank-month">
+            {% if previous %}<a rel="prev" href="{{url_for('catalog.popular',month=previous)}}">{{L('ماه قبل','Previous')}}</a>{% endif %}
+            <strong>{{month|num}}</strong>
+            {% if following %}<a rel="next" href="{{url_for('catalog.popular',month=following)}}">{{L('ماه بعد','Next')}}</a>{% endif %}
+        </nav>
+        {% if following %}<a href="{{url_for('catalog.popular')}}">{{L('بازگشت به ماه جاری','Current month')}}</a>{% endif %}
+        {% else %}
+        <p>{{L('میانگین امتیاز تماشاگران از ۱۰؛ در امتیاز برابر، فیلم با رأی بیشتر بالاتر است.','Average audience rating out of 10. More ratings break a tie.')}}</p>
+        {% endif %}
+    </header>
+    {% if not movies or not movies[0].Position %}
+    <p class="rank-empty">{{L('برای این ماه هنوز رتبه‌بندی موجود نیست.','No rankings available for this month yet.') if month else L('هنوز امتیازی ثبت نشده. بعد از ورود به سالن می‌توانید از صفحهٔ فیلم رأی بدهید.','No ratings yet. Rate a movie on its page after check-in.')}}</p>
+    {% endif %}
+    {% for movie in movies %}
+    {% if not movie.Position and not loop.first and loop.previtem.Position %}
+        <h2>{{L('هنوز بدون امتیاز','Not rated yet')}}</h2>
+    {% endif %}
+    <article class="rank-row" data-film="{{movie.FilmID}}" data-rank="{{movie.Position or ''}}">
+        <span class="rank-number">{{movie.Position|num if movie.Position else '—'}}</span>
+        {% if movie.PosterURL %}<img src="{{movie.PosterURL}}" alt="" loading="lazy">{% endif %}
+        <div class="rank-info">
+            <h2><bdi>{{L(movie.PersianTitle or movie.Title,movie.Title)}}</bdi></h2>
+            <small>{{movie.ReleaseYear|num}}</small>
+        </div>
+        {% if not month %}
+        <div class="rank-result">
+        {% if movie.Position %}
+            <strong>★ <bdi dir="ltr">{{'%.1f'|format(movie.Score)|num}} / {{10|num}}</bdi></strong>
+            <small>{{movie.Votes|num}} {{L('رأی','ratings')}}</small>
+        {% else %}
+            <small>{{L('بدون امتیاز','Not rated')}}</small>
+        {% endif %}
+        </div>
+        {% endif %}
+        <a href="{{url_for('catalog.explore',film=movie.FilmID,_anchor='schedule' if month else 'reviews')}}">{{L('مشاهدهٔ سانس‌ها','Showtimes') if month else L('امتیاز و نظرات','Ratings & reviews')}}</a>
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

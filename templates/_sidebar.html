@@ -1,7 +1,6 @@
-{% set sort=request.args.get('sort') %}
 {% set exploring=request.endpoint=='catalog.explore' %}
-{% set criteria=filters if exploring and not m else {} %}
-{% set active=sort if exploring and not m and sort in ('popular','stars') else
+{% set active='popular' if request.endpoint=='catalog.popular' else
+    'stars' if request.endpoint=='catalog.stars' else
     'shows' if exploring and not m else
     'movies' if exploring or request.endpoint=='index' else
     'my_tickets' if request.endpoint=='ticket_page' else
@@ -49,8 +48,8 @@
     <div id="sideLinks">
         {{link('movies',url_for('index'),L('فیلم‌ها','Movies'))}}
         {{link('shows',url_for('catalog.explore'),L('سانس‌ها','Showtimes'))}}
-        {{link('popular','/explore?'~(dict(criteria,sort='popular')|urlencode),L('پرفروش‌ها','Best sellers'))}}
-        {{link('stars','/explore?'~(dict(criteria,sort='stars')|urlencode),L('برترین‌ها','Top rated'))}}
+        {{link('popular',url_for('catalog.popular'),L('پرفروش‌ها','Best sellers'))}}
+        {{link('stars',url_for('catalog.stars'),L('برترین‌ها','Top rated'))}}
         <hr>
         {% if session.username %}{{link('my_tickets','/my_tickets',L('بلیت‌های من','My Tickets'))}}{% endif %}
         {{link('account','/profile',L('حساب و سفارش‌ها','Account & orders'))}}

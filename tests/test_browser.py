@@ -136,6 +136,16 @@ def test_calendar_zones_and_checkout(request, app_module, monkeypatch):
             p.wait_for_selector('html[dir=rtl]')
             p.wait_for_load_state('domcontentloaded')
             assert 'پرفروش' in p.inner_text('a[aria-current=page]')
+            movie=p.locator(f'.rank-row[data-film="{world.film}"]')
+            assert movie.count()==1 and movie.get_attribute('data-rank')
+            assert 'تومان' not in movie.inner_text() and 'بلیت' not in movie.inner_text()
+            p.click('.rank-month [rel=prev]')
+            p.wait_for_selector('.rank-month [rel=next]')
+            assert not movie.count()
+            p.click('.rank-month [rel=next]')
+            movie.wait_for()
+            assert movie.count()==1
+            p.goto('/explore')
             assert p.is_visible('.basic-fields [name=title]')
             assert p.is_hidden('#filters [name=genre]')
             p.click('#filters summary')
@@ -144,11 +154,25 @@ def test_calendar_zones_and_checkout(request, app_module, monkeypatch):
             p.fill('.basic-fields [name=title]','no-such-film-xyz')
             p.click('.filter-form button')
             assert 'سانسی پیدا نشد' in p.inner_text('#schedule')
-            p.click('#openMenu')
-            p.click('.subnav a[href*="sort=stars"]')
             assert 'no-such-film-xyz' in p.inner_text('.applied')
             p.click('.applied a:first-child')
             assert 'این هفته' in p.inner_text('.schedule-head')
+            p.click('#openMenu')
+            p.click('.subnav a[href="/top-rated"]')
+            movie.wait_for()
+            assert movie.get_attribute('data-rank')==''
+            assert not p.locator('.filter-form').count()
+            try:
+                cur.execute("""INSERT Review(Username,FilmID,Score,Body,Hidden)
+                    VALUES(?,?,9,'Great',0),(?,?,1,'Hidden',1)""",
+                    world.user,world.film,world.other,world.film)
+                world.conn.commit()
+                p.reload()
+                assert movie.get_attribute('data-rank')
+                assert '۹.۰ / ۱۰' in movie.inner_text() and '۱ رأی' in movie.inner_text()
+            finally:
+                cur.execute('DELETE Review WHERE FilmID=?',world.film)
+                world.conn.commit()
             assert p.inner_text('a[aria-current=page]')=='برترین‌ها'
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             cur.execute("""UPDATE Seat SET SeatType=CASE SeatNo WHEN 3 THEN 'Special' ELSE 'Wheelchair' END
