@@ -279,7 +279,8 @@ def _ticket_select(extra_where=''):
     """SQL used by the ticket page (one ticket with everything the page shows)."""
     return f"""
         SELECT T.QRCode AS TicketID, T.Username, T.RowNo, T.SeatNo, T.TicketStatus,
-               T.BuyDate, M.Title, C.CinemaName, T.HallNumber, T.ShowDate, T.StartTime,
+               T.BuyDate, M.Title, M.PersianTitle, M.PosterURL, C.CinemaName, T.HallNumber, T.ShowDate, T.StartTime,
+               O.Total-O.Discount AS OrderTotal, DATEDIFF(second,SYSDATETIME(),O.ExpiresAt) AS Remaining,
                COALESCE(T.FinalPrice,S.Price) AS Price, P.Reference AS PaymentRef, P.PaymentStatus,
                T.OrderID,T.CheckedAt,T.ReleasedAs,S.Cancelled,
                CASE WHEN {SESSION_STARTS_AT} > GETDATE() THEN 1 ELSE 0 END AS IsFuture
@@ -289,6 +290,7 @@ def _ticket_select(extra_where=''):
         JOIN Movie M ON M.FilmID = S.FilmID
         JOIN Cinema C ON C.CinemaID = T.CinemaID
         LEFT JOIN Payment P ON P.PaymentID = T.PaymentID
+        LEFT JOIN Orders O ON O.OrderID = T.OrderID
         WHERE T.QRCode = ? {extra_where}
     """
 
@@ -786,7 +788,7 @@ def payment_result(reference):
                    (SELECT TOP 1 PM.MethodType FROM PaymentMethod PM
                     WHERE PM.PaymentID = P.PaymentID ORDER BY PM.MethodType) AS Method,
                    T.QRCode AS TicketID, T.TicketStatus, T.RowNo, T.SeatNo, T.HallNumber,
-                   T.ShowDate, T.StartTime, M.Title, C.CinemaName
+                   T.ShowDate, T.StartTime, M.Title, M.PersianTitle, M.PosterURL, C.CinemaName
             FROM Payment P
             JOIN Ticket T ON T.PaymentID = P.PaymentID
             JOIN [Session] S ON S.CinemaID = T.CinemaID AND S.HallNumber = T.HallNumber

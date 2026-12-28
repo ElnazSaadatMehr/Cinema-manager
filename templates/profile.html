@@ -21,10 +21,23 @@
 {% if u.Phone and not u.PhoneVerified %}<button name="action" value="phone">{{L('تأیید موبایل','Verify mobile')}}</button>{% endif %}
 </form></details>
 <h2>{{L('سفارش‌ها و سوابق پرداخت','Orders & payment history')}}</h2>
-{% for o in history %}<article><a href="/order/{{o.OrderID}}">{{o.CreatedAt.date()|localdate}} · {{o.Seats|num}} {{L('بلیت','tickets')}} · {{o.State|tr}} · {{(o.Total-o.Discount)|toman}} · <bdi>{{o.OrderID[:8]}}</bdi></a></article>{% endfor %}
+{% for o in history %}<article><a href="/order/{{o.OrderID}}">{{o.CreatedAt.date()|localdate}} · {{o.Seats|num}} {{L('بلیت','tickets')}} · {{o.State|tr}} · {{(o.Total-o.Discount)|toman}} · <bdi dir="ltr">#{{o.OrderID[:8]|upper}}</bdi></a></article>{% endfor %}
 <h2>{{L('علاقه‌مندی‌ها','Favorites')}}</h2>
 {% for m in favorites %}<a href="/movie/{{m.FilmID}}"><bdi>{{m.Title}}</bdi></a> · {% endfor %}
 <h2>{{L('اعلان‌ها','Notifications')}}</h2>
-{% for n in notices %}<article>{{n.CreatedAt|localdate}} · <bdi>{{n.Body|localized}}</bdi></article>{% endfor %}
+{% for created, text, order_id in notices %}
+<article class="profile-notice">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 21h4"/>
+    </svg>
+    <div>
+        <p>{{text}}</p>
+        <time datetime="{{created.isoformat()}}">{{created.date()|localdate}} · {{L('ساعت','at')}} <bdi dir="ltr">{{created|hhmm}}</bdi></time>
+    </div>
+    {% if order_id %}<a href="{{url_for('orders.checkout',oid=order_id)}}">{{L('مشاهدهٔ سفارش','View order')}}</a>{% endif %}
+</article>
+{% else %}
+<p>{{L('هنوز اعلانی ندارید.','No notifications yet.')}}</p>
+{% endfor %}
 </section>
 {% endblock %}

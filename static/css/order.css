@@ -1,0 +1,223 @@
+.checkout {
+  container-type:inline-size;
+  width:min(93%,900px);
+  font-size:.875rem;
+  margin-inline:auto;
+  overflow-wrap:anywhere;
+  line-height:1.7;
+  --gutter:clamp(1rem,1.8vw,1.3rem);
+}
+.checkout :is(h1,h2) {text-align:start;line-height:1.5}
+.checkout h1 {font-size:1.1rem}
+.checkout h2 {font-size:1rem}
+.checkout-icon {width:1.1rem;height:1.1rem;flex:none}
+.checkout-row {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem .8rem;
+  justify-content:space-between;
+  align-items:center;
+}
+.checkout-title {margin-bottom:.85rem}
+.checkout-title h1,.seat-label,.deadline span,.admission a,.stub-show>div {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+}
+.checkout-title svg {width:1.3rem;height:1.3rem}
+.checkout a,.checkout-title svg,.seat-label svg {color:var(--gold)}
+.checkout a:not(.pay-action) {font-size:.81rem;font-weight:600;text-underline-offset:4px}
+.checkout a:not(.pay-action):hover,.text-action:hover {text-decoration:underline}
+.checkout-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);
+  align-items:start;
+  gap:1.1rem;
+}
+.cinema-pass,.checkout-bill {
+  min-width:0;
+  overflow:hidden;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 6px 24px #1018280d,0 2px 6px #10182808;
+}
+
+/* The movie and showtime form the head of the ticket in both themes. */
+.film-stub {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:clamp(75px,11cqi,92px) minmax(0,1fr);
+  align-items:center;
+  gap:var(--gutter);
+  padding:var(--gutter);
+  background:linear-gradient(115deg,#101d32,#233d59);
+  color:#e4ebf3;
+}
+.film-stub::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset-inline-end:-147px;
+  bottom:-198px;
+  width:390px;
+  height:390px;
+  border-radius:50%;
+  background:repeating-radial-gradient(circle,#e8c78836 0 1px,transparent 1.5px 12px);
+  mask-image:linear-gradient(to top,#000 50%,transparent);
+}
+.stub-poster {
+  position:relative;
+  aspect-ratio:3/4;
+  display:grid;
+  place-items:center;
+  color:#f2d89e;
+  background:#ffffff0b;
+  border:1px solid #fff4;
+  border-radius:11px;
+  overflow:hidden;
+  box-shadow:0 5px 16px #02091352;
+}
+.stub-poster svg {width:40%;height:auto;transform:rotate(-30deg)}
+.stub-poster img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stub-show h2 {font-size:1.12rem;color:white;margin:.35rem 0}
+.stub-show>div {font-size:.82rem;margin-top:.15rem}
+.stub-show svg {color:#ebc880;width:1.05rem}
+.stub-status {
+  display:inline-flex;
+  align-items:center;
+  gap:.42rem;
+  color:#ffdc95;
+  background:#f6cb701a;
+  font-size:.79rem;
+  font-weight:600;
+  padding:.15rem .72rem;
+  border-radius:2rem;
+}
+.stub-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.stub-status:is([data-state=Paid],[data-state=Used]) {color:#9df4d0;background:#49d89a1f}
+.stub-status:is([data-state=Cancelled],[data-state=Failed],[data-state=Expired]) {color:#ffbcb8;background:#ff74691a}
+.seat-strip {display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:1rem .5rem}
+.seat-strip>div+div {border-inline-start:1px solid var(--line)}
+.seat-strip dt,.checkout-note,.stub-reference,.order-code {color:var(--muted);font-size:.8rem}
+.seat-strip dd {font-size:1rem;font-weight:700}
+.seat-strip>div:last-child dd {color:var(--gold)}
+.seat-list {padding-inline:var(--gutter)}
+.seat-list section {padding-block:.8rem;break-inside:avoid}
+.seat-strip+.seat-list section {padding-top:0}
+.seat-list section+section {border-top:1px solid var(--line)}
+.seat-label {font-weight:700}
+.seat-line a {display:inline-flex;align-items:center;gap:.45rem}
+.seat-line a:only-child {margin:auto}
+.seat-line .seat-label {margin-inline-end:auto}
+.order-code bdi {margin-inline:.35rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stub-end {
+  position:relative;
+  margin-inline:var(--gutter);
+  padding-block:.9rem;
+  border-top:2px dashed var(--line);
+  display:grid;
+  gap:.75rem;
+  font-size:.84rem;
+}
+.stub-end::before,.stub-end::after {
+  content:"";
+  position:absolute;
+  top:-13px;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:var(--canvas);
+}
+.stub-end::before {left:calc(-12px - var(--gutter))}
+.stub-end::after {right:calc(-12px - var(--gutter))}
+.stub-reference {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;align-items:center}
+.stub-reference bdi,.payment-history bdi {
+  display:block;
+  margin-top:.25rem;
+  font: .82rem/1.5 Consolas, monospace;
+  color:var(--ink);
+  text-align:match-parent;
+  user-select:all;
+}
+.copy-code {display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--muted)}
+.copy-code:hover,.copy-code.copied {background:var(--raised);color:var(--gold)}
+.copy-code:not(.copied) svg:last-child,.copy-code.copied svg:first-child {display:none}
+.admission {display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-block:.6rem;break-inside:avoid}
+.admission img {border-radius:8px}
+.admission a {padding-block:.5rem}
+
+/* Summary and payment actions */
+.checkout-bill {padding:var(--gutter);display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.checkout-bill>p,.payment-result p,.checkout-row>span {color:var(--muted)}
+.checkout-bill h2+p,.payment-result p {margin-top:-.35rem;font-size:.83rem}
+.checkout-total {border-top:1px solid var(--line);padding-top:.8rem;font-weight:600}
+.checkout-total strong {font-size:1.06rem;color:var(--gold)}
+.deadline {border-radius:10px;padding:.5rem .85rem;background:var(--raised);font-size:.83rem}
+.deadline span,.deadline b {color:var(--gold)}
+.deadline b {font-size:.98rem;font-variant-numeric:tabular-nums}
+.deadline.urgent :is(span,b) {color:var(--bad)}
+.checkout-actions {display:grid;gap:.65rem;grid-template-columns:minmax(0,1fr)}
+.checkout-actions:empty {display:none}
+.checkout .pay-action,.checkout .text-action {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.55rem;
+  width:100%;
+  min-height:44px;
+  padding:.45rem .8rem;
+  border-radius:11px;
+  text-align:center;
+  font-weight:700;
+  transition:background .16s,border-color .16s;
+}
+.checkout .pay-action {background:var(--gold);color:var(--gold-ink);border:1px solid transparent}
+.checkout .pay-action:hover {background:var(--gold-dk)}
+.checkout .secondary {color:var(--ink);background:transparent;border-color:var(--line)}
+.checkout .secondary:hover {border-color:var(--gold);background:var(--raised)}
+.checkout .text-action {min-height:36px;font-size:.81rem;color:var(--bad);font-weight:500}
+.checkout-links {display:flex;flex-wrap:wrap;justify-content:center;gap:1rem}
+.checkout-links a {color:var(--muted)}
+.payment-history {font-size:.85rem}
+.payment-history summary {cursor:pointer;font-weight:600;color:var(--gold)}
+.payment-history>div {border-top:1px solid var(--line);margin-top:.6rem;padding-top:.6rem}
+.payment-result {text-align:center;color:var(--gold)}
+.payment-result[data-state=Paid] {color:var(--ok)}
+.payment-result[data-state=Failed] {color:var(--bad)}
+.payment-result svg {width:48px;height:48px;margin:0 auto .65rem;padding:10px;border-radius:50%;background:color-mix(in srgb,currentColor 12%,transparent)}
+.payment-result h2 {text-align:center;color:inherit;margin-bottom:.9rem}
+
+@media screen and (max-width:600px) {
+  body>main:has(.checkout) {padding-block:1rem}
+}
+@container (max-width:740px) {
+  .checkout-grid {grid-template-columns:minmax(0,1fr);gap:1rem}
+  .checkout-grid,.checkout-title {max-width:580px;margin-inline:auto}
+}
+@container (max-width:430px) {
+  .checkout-grid {--gutter:.95rem}
+  .checkout-title {margin-bottom:.65rem}
+  .film-stub {grid-template-columns:23% minmax(0,1fr);gap:.8rem}
+  .film-stub::before {opacity:.55;inset-inline-end:-185px;bottom:-235px}
+  .stub-show h2 {font-size:1rem;margin:.3rem 0}
+  .stub-show>div {font-size:.8rem;gap:.35rem}
+  .seat-strip {padding-block:.75rem}
+  .seat-list section {padding-block:.6rem}
+  .stub-end {gap:.45rem;padding-block:.85rem}
+  .stub-reference bdi {font-size:.72rem}
+  .checkout-bill {gap:.65rem}
+  .checkout-total {padding-top:.65rem}
+  .deadline {padding:.45rem .75rem}
+}
+@media print {
+  .checkout {width:100%;container-type:normal}
+  .checkout-grid {display:block}
+  .checkout * {color:black!important;background:white!important;box-shadow:none!important}
+  .checkout :is(.cinema-pass,.checkout-bill) {border:none;overflow:visible}
+  .checkout :is(.stub-poster,.deadline,.checkout-icon),.film-stub::before {display:none}
+  .film-stub {display:block}
+}

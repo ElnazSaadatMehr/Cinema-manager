@@ -1,44 +1,77 @@
-{% extends 'base.html' %}
-{% block content %}
-<section class="panel">
+{% extends '_checkout.html' %}
 {% set first=items[0] %}
-<h1><bdi>{{ first.Title }}</bdi> · {{ o.State|tr }}</h1>
-<p><bdi>{{ first.CinemaName }}</bdi> · {{L('سالن','Hall')}} {{ first.HallNumber|num }} · {{ first.ShowDate|localdate }} {{L('ساعت','at')}} {{ first.StartTime|hhmm }}</p>
-<p>{{L('شمارهٔ سفارش','Order ID')}} <bdi>{{ o.OrderID }}</bdi> · {{ o.Mode|tr }} {% if o.GiftTo %} · {{L('هدیه به','Gift for')}} <bdi>{{ o.GiftTo }}</bdi>{% endif %}</p>
-{% for t in items %}
-<article class="line">
-<b>{{L('ردیف','Row')}} {{ t.RowNo|num }} · {{L('صندلی','Seat')}} {{ t.SeatNo|num }}</b> {{ t.FinalPrice|toman }} · {{ (t.ReleasedAs or t.TicketStatus)|tr }}
-{% if owner or staff %}<a href="{{ url_for('ticket_page',ticket_id=t.QRCode) }}">{{L('جزئیات','Details')}}</a>{% endif %}
-{% if t.Returned %}{{L('بازگشت به کیف پول','Wallet refund')}}: {{ t.Returned|toman }}{% endif %}
-{% if t.TicketStatus=='Paid' %}
-{% if not t.Cancelled and (owner or o.GiftTo==session.username) %}
-<img width="115" src="/pass/{{t.QRCode}}/png" alt="{{L('رمز تصویری','QR')}}"><a href="/pass/{{t.QRCode}}/pdf">{{L('دریافت بلیت','Download PDF')}}</a> <a href="/pass/{{t.QRCode}}/ics">{{L('تقویم','Calendar')}}</a>
-{% endif %}
-{% if owner and not t.CheckedAt %}
-<form method="post" action="/refund/{{t.QRCode}}" onsubmit="return confirm('{{L('استرداد طبق قوانین به کیف پول؟','Refund to your wallet under the refund policy?')}}')">{{ token() }}<button>{{L('استرداد بلیت','Refund ticket')}}</button></form>
-{% endif %}{% endif %}
-</article>
-{% endfor %}
-{% if o.Snack %}<p>{{ o.Snack|tr }} · {{ o.SnackAmount|toman }} {{L('(در سهم بلیت اول)','(allocated to first ticket)')}}</p>{% endif %}
-<p>{{L('جمع','Subtotal')}}: {{ o.Total|toman }} · {{L('تخفیف','Discount')}}: {{ o.Discount|toman }}</p>
-<h2>{{L('مبلغ نهایی','Total')}}: {{ (o.Total-o.Discount)|toman }}</h2>
-{% if o.State=='Reserved' %}
-<p>{{L('مهلت پرداخت','Time remaining')}} <b id="timer" dir="ltr"></b></p>
-<script>
-let left={{ o.Remaining|int }};function tick(){if(left<0){location.reload();return}
-document.getElementById('timer').textContent=[Math.floor(left/60),left%60].map(n=>n.toLocaleString(document.documentElement.lang,{minimumIntegerDigits:2})).join(':');left--}
-tick();setInterval(tick,1000)
-</script>
-<form method="post" class="line">{{ token() }}
-{% if owner %}
-{% if payment_enabled %}<button name="action" value="SIM">{{L('پرداخت کل سفارش (آزمایشی)','Pay order (simulation)')}}</button>{% endif %}
-<button name="action" value="Wallet">{{L('کیف پول','Wallet')}}</button>
-<button name="action" value="cancel">{{L('لغو کل سفارش','Cancel order')}}</button>
-{% endif %}
-{% if staff %}<button name="action" value="Cash">{{L('تأیید دریافت نقدی کل سفارش','Confirm cash payment for entire order')}}</button>{% endif %}
-</form>
-{% endif %}
-{% for a in attempts %}<p><bdi>{{ a.Reference }}</bdi> · {{ a.Amount|toman }} · {{ a.Result|tr }} {{ (a.Reason or '')|tr }} · {{ a.CreatedAt|localdate }}</p>{% endfor %}
-<a href="/help">{{L('قوانین استرداد و پشتیبانی','Refund policy & help')}}</a>
-</section>
+{% set payable=o.State=='Reserved' and not first.Cancelled %}
+{% set single=items|length==1 %}
+{% block title %}{{L('سفارش','Order')}} · {{first.Title}}{% endblock %}
+{% block heading %}{{L('تکمیل خرید','Checkout') if payable else L('جزئیات سفارش','Order details')}}{% endblock %}
+
+{% block pass_details %}
+    {{film(first,'Cancelled' if first.Cancelled else o.State,single=single)}}
+    <div class="seat-list">
+        {% for t in items %}
+        <section>
+            <div class="checkout-row seat-line">
+                {% if not single %}
+                <div class="seat-label">{{icon('seat')}}{{L('ردیف','Row')}} {{t.RowNo|num}} · {{L('صندلی','Seat')}} {{t.SeatNo|num}}</div>
+                <b>{{t.FinalPrice|toman}}</b>
+                {% endif %}
+                {% if t.ReleasedAs or t.TicketStatus!=o.State %}<span>{{(t.ReleasedAs or t.TicketStatus)|tr}}</span>{% endif %}
+                {% if owner or staff %}<a href="{{url_for('ticket_page',ticket_id=t.QRCode)}}">{{icon('ticket')}}{{L('جزئیات بلیت','Ticket details')}}</a>{% endif %}
+            </div>
+            {% if t.Returned %}<p>{{L('بازگشت به کیف پول','Wallet refund')}}: {{t.Returned|toman}}</p>{% endif %}
+            {% if t.TicketStatus=='Paid' %}
+                {% if not t.Cancelled and (owner or o.GiftTo==session.username) %}{{downloads(t.QRCode)}}{% endif %}
+                {% if owner and not t.CheckedAt %}
+                <form method="post" class="no-print" action="/refund/{{t.QRCode}}" onsubmit="return confirm('{{L('استرداد طبق قوانین به کیف پول؟','Refund to your wallet under the refund policy?')}}')">
+                    {{token()}}<button class="text-action">{{L('استرداد بلیت','Refund ticket')}}</button>
+                </form>
+                {% endif %}
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+    <div class="stub-end">
+        {% if o.GiftTo %}<div class="checkout-row">{{L('هدیه به','Gift for')}}<bdi>{{o.GiftTo}}</bdi></div>{% endif %}
+        <div class="checkout-row order-code no-print">
+            <span>{{L('کد سفارش','Order code')}} <bdi dir="ltr">#{{o.OrderID[:8]|upper}}</bdi></span>
+            <span>{{o.Mode|tr}}</span>
+        </div>
+    </div>
+{% endblock %}
+
+{% block summary %}
+    <h2>{{L('خلاصه سفارش','Order summary')}}</h2>
+    <div class="checkout-row"><span>{{L('بلیت‌ها','Tickets')}} ({{items|length|num}})</span><b>{{(o.Total-(o.SnackAmount or 0))|toman}}</b></div>
+    {% if o.Snack %}
+    <div class="checkout-row"><span>{{o.Snack|tr}}</span><b>{{o.SnackAmount|toman}}</b></div>
+    <p class="checkout-note">{{L('هزینهٔ خوراکی در سهم بلیت اول محاسبه می‌شود.','Snack amount is allocated to the first ticket.')}}</p>
+    {% endif %}
+    {% if o.Discount %}<div class="checkout-row"><span>{{L('تخفیف','Discount')}}</span><b>{{o.Discount|toman}}</b></div>{% endif %}
+    <div class="checkout-row checkout-total">{{L('مبلغ نهایی','Total')}}<strong>{{(o.Total-o.Discount)|toman}}</strong></div>
+    {% if payable %}
+        {{timer(o.Remaining)}}
+        <form method="post" class="checkout-actions no-print">
+            {{token()}}
+            {% if owner %}
+                {% if payment_enabled %}<button class="pay-action" name="action" value="SIM">{{icon('card')}}{{L('پرداخت آنلاین (آزمایشی)','Pay order (simulation)')}}</button>{% endif %}
+                <button class="pay-action{% if payment_enabled %} secondary{% endif %}" name="action" value="Wallet">{{icon('wallet')}}{{L('پرداخت با کیف پول','Pay with wallet')}}</button>
+            {% endif %}
+            {% if staff %}<button class="pay-action" name="action" value="Cash">{{L('تأیید دریافت نقدی کل سفارش','Confirm cash payment for entire order')}}</button>{% endif %}
+            {% if owner %}<button class="text-action" name="action" value="cancel">{{L('لغو کل سفارش','Cancel order')}}</button>{% endif %}
+        </form>
+    {% endif %}
+    {% if attempts %}
+    <details class="payment-history no-print">
+        <summary>{{L('سابقهٔ پرداخت','Payment history')}} ({{attempts|length|num}})</summary>
+        {% for a in attempts %}
+        <div>
+            <div class="checkout-row"><b>{{a.Result|tr}} · {{a.Method|tr}}</b>{{a.Amount|toman}}</div>
+            {% if a.Reason %}<p>{{a.Reason|tr}}</p>{% endif %}
+            <p>{{a.CreatedAt|localdate}}</p>
+            <bdi dir="ltr">{{a.Reference}}</bdi>
+        </div>
+        {% endfor %}
+    </details>
+    {% endif %}
+    <div class="checkout-links no-print"><a href="/help">{{L('قوانین استرداد و پشتیبانی','Refund policy & help')}}</a></div>
 {% endblock %}

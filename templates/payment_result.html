@@ -1,39 +1,36 @@
-{% extends 'base.html' %}
-{% block title %}{{L('پرداخت','Payment')}} · {{payment.PaymentStatus|tr}}{% endblock %}
-{% block extra_css %}{% if payment.PaymentStatus=='Pending' %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
-{% block content %}
+{% extends '_checkout.html' %}
 {% set p=payment %}
-<div class="success-container"><div class="success-card ticket-status-{{p.PaymentStatus|lower}}">
-    {% if p.PaymentStatus=='Paid' %}
-        <h1>{{L('پرداخت موفق','Payment successful')}}</h1>
-        <p>{{L('پرداخت شما ثبت شد.','Your payment was recorded.')}}</p>
-    {% elif p.PaymentStatus=='Failed' %}
-        <h1>{{L('پرداخت ناموفق','Payment failed')}}</h1>
-        <p>{{failure_text|tr}}</p>
-        <p>{{L('مبلغی دریافت نشد و صندلی آزاد شد.','Nothing was charged and your seat has been released.')}}</p>
-    {% else %}
-        <h1>{{L('پرداخت در حال بررسی است','Payment is being processed')}}</h1>
-        <p>{{L('صفحه خودکار تازه می‌شود. مهلت پرداخت','Auto-refresh is on. Payment timeout')}}: {{pending_minutes|num}} {{L('دقیقه','minutes')}}</p>
-    {% endif %}
-    {% if p.Reference.startswith('SIM-') %}<div class="sim-banner">{{L('نتیجهٔ این پرداخت آزمایشی تصادفی است و ارتباطی با بانک یا پول واقعی ندارد.','Simulation. This is not a decision of any bank. No real money was involved.')}}</div>{% endif %}
-    <div class="detail-box">
-        <h3 class="text-gold">{{L('جزئیات پرداخت','Payment Details')}}</h3>
-        <div class="detail-grid">
-        {% for label,value in [(L('پیگیری','Reference'),p.Reference),(L('وضعیت','Status'),p.PaymentStatus|tr),
-            (L('مبلغ','Amount'),p.Amount|toman),(L('روش','Method'),(p.Method or '—')|tr),
-            (L('شروع','Started'),p.PaymentDate|localdate),(L('پایان','Finished'),p.CompletedDate|localdate),
-            (L('فیلم','Movie'),p.Title),(L('سینما','Cinema'),p.CinemaName),(L('سالن','Hall'),p.HallNumber|num),
-            (L('سانس','Showtime'),(p.ShowDate|localdate)~' · '~(p.StartTime|hhmm)),
-            (L('ردیف','Row'),p.RowNo|num),(L('صندلی','Seat'),p.SeatNo|num)] %}
-            <div><strong class="text-muted">{{label}}</strong><br><bdi>{{value}}</bdi></div>
-        {% endfor %}
-        </div>
+{% block title %}{{L('پرداخت','Payment')}} · {{p.PaymentStatus|tr}}{% endblock %}
+{% block extra_css %}{{super()}}{% if p.PaymentStatus=='Pending' %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block heading %}{{L('نتیجه پرداخت','Payment details')}}{% endblock %}
+
+{% block pass_details %}
+    {{film(p,p.PaymentStatus)}}
+    <div class="stub-end">
+        {{reference(L('کد پیگیری','Reference'),p.Reference)}}
+        <div class="checkout-row"><span>{{L('شروع','Started')}}</span>{{p.PaymentDate|localdate}}</div>
+        <div class="checkout-row"><span>{{L('پایان','Finished')}}</span>{{p.CompletedDate|localdate}}</div>
     </div>
-    <div class="action-grid">
-        <a href="{{url_for('ticket_page',ticket_id=p.TicketID)}}" class="btn btn-primary">{{L('مشاهدهٔ بلیت','View ticket')}}</a>
-        <a href="/my_tickets" class="btn btn-secondary">{{L('بلیت‌های من','My Tickets')}}</a>
-        <a href="/" class="btn btn-success">{{L('فیلم‌ها','Browse Movies')}}</a>
-    </div>
-</div></div>
 {% endblock %}
-{% block extra_js %}<script src="/static/js/main.js"></script>{% endblock %}
+
+{% block summary %}
+    <div class="payment-result" data-state="{{p.PaymentStatus}}">
+        {% if p.PaymentStatus=='Paid' %}
+            {{icon('check')}}<h2>{{L('پرداخت موفق','Payment successful')}}</h2>
+            <p>{{L('پرداخت شما ثبت شد.','Your payment was recorded.')}}</p>
+        {% elif p.PaymentStatus=='Failed' %}
+            {{icon('close')}}<h2>{{L('پرداخت ناموفق','Payment failed')}}</h2>
+            <p>{{failure_text|tr}} {{L('مبلغی دریافت نشد و صندلی آزاد شد.','Nothing was charged and your seat has been released.')}}</p>
+        {% else %}
+            {{icon('clock')}}<h2>{{L('پرداخت در حال بررسی است','Payment is being processed')}}</h2>
+            <p>{{L('صفحه خودکار تازه می‌شود. مهلت پرداخت','Auto-refresh is on. Payment timeout')}}: {{pending_minutes|num}} {{L('دقیقه','minutes')}}</p>
+        {% endif %}
+    </div>
+    <div class="checkout-row"><span>{{L('روش پرداخت','Method')}}</span>{{(p.Method or '—')|tr}}</div>
+    <div class="checkout-row checkout-total">{{L('مبلغ','Amount')}}<strong>{{p.Amount|toman}}</strong></div>
+    {% if p.Reference.startswith('SIM-') %}<p class="checkout-note">{{L('نتیجهٔ این پرداخت آزمایشی تصادفی است و ارتباطی با بانک یا پول واقعی ندارد.','Simulation. This is not a decision of any bank. No real money was involved.')}}</p>{% endif %}
+    <div class="checkout-actions no-print">
+        <a href="{{url_for('ticket_page',ticket_id=p.TicketID)}}" class="pay-action">{{icon('ticket')}}{{L('مشاهدهٔ بلیت','View ticket')}}</a>
+        <a href="/" class="pay-action secondary">{{L('فیلم‌ها','Browse Movies')}}</a>
+    </div>
+{% endblock %}

@@ -10,7 +10,7 @@ from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    send_file, session, url_for, Response)
 
 import payments
-from localization import digits, lang, localdate
+from ticket_pdf import render_ticket
 from database import db, SESSION_STARTS_AT
 
 bp = Blueprint('orders', __name__)
@@ -156,10 +156,10 @@ def settle(c, order, tickets, method):
         c.execute('INSERT PaymentMethod(PaymentID,MethodType) VALUES(?,?)',
                   (pid,'SimulatedGateway' if method=='SIM' else method))
     audit(c,method,reference)
-    notify(c,order.Username,f'خرید موفق {amount:,} تومان · {reference} · /order/{order.OrderID}')
+    notify(c,order.Username,f'خرید موفق {amount:,} تومان · /order/{order.OrderID}')
     if order.GiftTo:
         notify(c,order.GiftTo,f'بلیت هدیه دریافت کردید: /order/{order.OrderID}')
-    return 'پرداخت با موفقیت ثبت شد: '+reference
+    return 'پرداخت با موفقیت ثبت شد.'
 
 
 @bp.route('/order/<oid>',methods=['GET','POST'])
@@ -175,7 +175,7 @@ def checkout(oid):
         order = c.fetchone()
         if not order:
             abort(404)
-        c.execute(f"""SELECT T.*,M.Title,C.CinemaName,S.Cancelled,CASE WHEN {allowed} THEN 1 ELSE 0 END CanStaff,
+        c.execute(f"""SELECT T.*,M.Title,M.PersianTitle,M.PosterURL,C.CinemaName,S.Cancelled,CASE WHEN {allowed} THEN 1 ELSE 0 END CanStaff,
              R.Amount AS Returned FROM Ticket T {SHOW} JOIN Movie M ON S.FilmID=M.FilmID
              JOIN Cinema C ON C.CinemaID=T.CinemaID LEFT JOIN Refund R ON R.QRCode=T.QRCode
              WHERE T.OrderID=? ORDER BY T.RowNo,T.SeatNo""",args+(oid,))
@@ -231,7 +231,7 @@ def refund(tid):
 def ticket_file(tid,kind):
     with db() as conn:
         c = conn.cursor()
-        c.execute(f"""SELECT T.*,S.EndTime,M.Title,C.CinemaName FROM Ticket T {SHOW}
+        c.execute(f"""SELECT T.*,S.EndTime,M.Title,M.PersianTitle,C.CinemaName FROM Ticket T {SHOW}
           JOIN Cinema C ON C.CinemaID=T.CinemaID JOIN Movie M ON M.FilmID=S.FilmID
           LEFT JOIN Orders O ON O.OrderID=T.OrderID WHERE T.QRCode=? AND (T.Username=? OR O.GiftTo=?)
           AND S.Cancelled=0 AND T.TicketStatus='Paid'""",(tid,session['username'],session['username']))
@@ -247,24 +247,7 @@ def ticket_file(tid,kind):
     image = qrcode.make(tid).get_image().convert('RGB')
     buf = io.BytesIO()
     if kind=='pdf':
-        from PIL import Image, ImageDraw, ImageFont, features
-        page = Image.new('RGB',(960,1250),'white')
-        draw = ImageDraw.Draw(page)
-        try:
-            font = ImageFont.truetype('arial.ttf',32)
-        except OSError:
-            font = ImageFont.truetype('DejaVuSans.ttf',32)
-        seat_line=lang(f'سالن {digits(t.HallNumber)}    ردیف {digits(t.RowNo)}    صندلی {digits(t.SeatNo)}',
-                       f'Hall {t.HallNumber}    Row {t.RowNo}    Seat {t.SeatNo}')
-        for i,text in enumerate([lang('سینما آنلاین','CinemaOnline'),t.Title,t.CinemaName,
-                                 f'{localdate(t.ShowDate)}   {digits(t.StartTime.strftime("%H:%M"))}',seat_line,tid]):
-            if not features.check('raqm'):
-                import arabic_reshaper
-                from bidi.algorithm import get_display
-                text=get_display(arabic_reshaper.reshape(text))
-            draw.text((480,90+i*80),text,fill='black',font=font,anchor='mm')
-        page.paste(image,((960-image.width)//2,610))
-        page.save(buf,'PDF',resolution=150)
+        render_ticket(t, image).save(buf,'PDF',resolution=200,quality=96,subsampling=0)
     elif kind=='png':
         image.save(buf,'PNG')
     else:

@@ -12,7 +12,7 @@ import urllib.request
 from email.message import EmailMessage
 
 from urllib.parse import parse_qsl, urlencode, urlsplit
-from localization import iso_date
+from localization import iso_date, notice_content
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -185,7 +185,8 @@ def profile():
         history=c.execute("""SELECT O.*, (SELECT COUNT(*) FROM Ticket T WHERE T.OrderID=O.OrderID) Seats
             FROM Orders O WHERE Username=? OR (GiftTo=? AND State='Paid') ORDER BY CreatedAt DESC""",(name,name)).fetchall()
         favorites=c.execute("""SELECT M.* FROM Favorite F JOIN Movie M ON F.FilmID=M.FilmID WHERE F.Username=?""",(name,)).fetchall()
-        notices=c.execute("SELECT TOP 80 * FROM Notice WHERE Username=? ORDER BY ID DESC",(name,)).fetchall()
+        rows=c.execute("SELECT TOP 80 CreatedAt,Body FROM Notice WHERE Username=? ORDER BY ID DESC",(name,)).fetchall()
+        notices=[(n.CreatedAt, *notice_content(n.Body, english=session.get('lang')=='en')) for n in rows]
         points=c.execute("SELECT COUNT(*) FROM Ticket WHERE Username=? AND TicketStatus='Paid'",(name,)).fetchone()[0]
         return render_template('profile.html',u=user,history=history,favorites=favorites,notices=notices,points=points)
 
@@ -235,7 +236,8 @@ def run_jobs():
           CASE WHEN U.PhoneVerified=1 THEN U.Phone END FROM Notice N JOIN [User] U ON U.Username=N.Username
           WHERE N.Sent=0 ORDER BY N.ID""").fetchall()
     for key,body,email,phone in rows:
-        deliver(email,phone,body)
+        text, _ = notice_content(body)
+        deliver(email,phone,text)
         with db() as conn:
             conn.cursor().execute('UPDATE Notice SET Sent=1 WHERE ID=?',(key,))
 

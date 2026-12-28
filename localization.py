@@ -1,6 +1,7 @@
 """Presentation only: SQL keys, input values, references and user content stay intact."""
 import re
 from datetime import date, datetime
+from decimal import Decimal
 
 import jdatetime
 from flask import session
@@ -10,8 +11,12 @@ def lang(fa, en):
     return en if session.get('lang') == 'en' else fa
 
 
+def persian_digits(value):
+    return str(value).translate(str.maketrans('0123456789,', '۰۱۲۳۴۵۶۷۸۹٬'))
+
+
 def digits(value):
-    return str(value).translate(str.maketrans('0123456789,', '۰۱۲۳۴۵۶۷۸۹٬')) if lang(True, False) else str(value)
+    return persian_digits(value) if lang(True, False) else str(value)
 
 
 def localdate(day):
@@ -127,6 +132,7 @@ EN = {
     'پاپ‌کورن':'Popcorn','نوشیدنی':'Drink','روز':'Day','ماه':'Month','سینما':'Cinema',
     'فیلم':'Movie','روش پرداخت':'Payment method','ژانر':'Genre','زبان':'Language','بازیگران':'Cast',
     'ثبت شد':'Saved','کد اشتباه یا منقضی است.':'Invalid or expired code.',
+    'پرداخت با موفقیت ثبت شد.':'Payment successful.',
     'حداقل ۸ نویسه وارد کنید.':'Enter at least 8 characters.','رمز فعلی درست نیست.':'Incorrect current password.',
     'اطلاعات نامعتبر':'Invalid details','ایمیل نامعتبر':'Invalid email','ایمیل یا تلفن تکراری است.':'Email or phone already registered.',
     'رمز جدید حداقل ۸ نویسه باشد.':'New password must contain at least 8 characters.',
@@ -161,6 +167,36 @@ def translate(value):
     return lang(FA, EN).get(value, value)
 
 
+def notice_content(body, *, english=False):
+    """Separate the internal order link from the message, including older payment notices."""
+    text = (body or '').strip()
+    order_id = None
+    if text.startswith(('خرید موفق ', 'بلیت هدیه دریافت کردید:', 'پایان مهلت پرداخت نزدیک است:')):
+        link = re.search(r'(?: · |: )/order/([a-zA-Z0-9-]+)$', text)
+        if link:
+            order_id = link[1]
+            text = text[:link.start()]
+
+    purchase = re.fullmatch(r'خرید موفق (\d[\d,]*(?:\.\d+)?) تومان(?: · .*)?', text)
+    refund = re.fullmatch(r'(\d[\d,]*(?:\.\d+)?) تومان بابت استرداد به کیف پول برگشت\.', text)
+    if purchase or refund:
+        amount = Decimal((purchase or refund)[1].replace(',', ''))
+        price = f'{amount:,.0f}'
+        if purchase:
+            text = (f'Your purchase of {price} Toman was successful.' if english else
+                    f'خرید شما به مبلغ {persian_digits(price)} تومان با موفقیت انجام شد.')
+        else:
+            text = (f'{price} Toman was refunded to your wallet.' if english else
+                    f'{persian_digits(price)} تومان به کیف پول شما برگشت.')
+    elif text == 'بلیت هدیه دریافت کردید':
+        text = 'You received a gift ticket.' if english else 'یک بلیت هدیه دریافت کردید.'
+    elif text == 'پایان مهلت پرداخت نزدیک است':
+        text = 'Your payment deadline is approaching.' if english else 'مهلت پرداخت سفارش شما رو به پایان است.'
+    elif english:
+        text = message(text)
+    return text, order_id
+
+
 def audit_detail(entry):
     detail=entry.Detail
     if not detail:
@@ -185,13 +221,8 @@ def message(value):
         (r'Something went wrong while processing the payment.*', 'پرداخت کامل نشد. وضعیت بلیت را بررسی کنید.'),
         (r'Ticket marked as paid \(cash\). Payment reference: (.*)', r'پرداخت نقدی ثبت شد. پیگیری: \1'),
     ], [
-        (r'پرداخت با موفقیت ثبت شد: (.*)',r'Payment recorded: \1'),
         (r'تداخل سانس یا زمان نظافت در (.*)',r'Schedule or cleaning time conflict on \1'),
-        (r'خرید موفق (.*) تومان · (.*)', r'Paid \1 Toman · \2'),
-        (r'بلیت هدیه دریافت کردید: (.*)', r'Gift tickets received: \1'),
-        (r'(.*) تومان بابت استرداد به کیف پول برگشت.', r'\1 Toman refunded to your wallet.'),
         (r'سانس جدید: (.*)',r'New showtime: \1'),
-        (r'پایان مهلت پرداخت نزدیک است: (.*)',r'Payment deadline approaching: \1'),
         (r'(.*) · شروع سانس در کمتر از یک ساعت: (.*)',r'\1 · Starts within an hour: \2'),
         (r'لغو سانس؛ برای استرداد به بلیت مراجعه کنید: (.*)',r'Show cancelled. Open your ticket for a refund: \1'),
     ])
