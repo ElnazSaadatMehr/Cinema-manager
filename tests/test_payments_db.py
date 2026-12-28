@@ -24,7 +24,7 @@ import pytest
 
 import database
 import payments
-from conftest import TOKEN, flashes, login_as, post
+from conftest import flashes, login_as, post
 
 pytestmark = pytest.mark.skipif(
     os.environ.get('CINEMA_TEST_DB') != '1' or 'test' not in os.environ.get('DB_NAME', '').lower(),

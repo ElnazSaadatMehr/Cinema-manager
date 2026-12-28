@@ -1,5 +1,4 @@
 """Unit tests that run WITHOUT SQL Server:   python -m pytest tests/test_unit.py"""
-import json
 from datetime import date, datetime, time
 from decimal import Decimal
 
@@ -207,7 +206,7 @@ def test_logout_is_post_only_and_clears_session(client):
 
 
 def test_pages_that_need_login_redirect_guests(client, fake_db):
-    for url in ('/my_tickets', '/ticket/x', f'/payment/SIM-1'):
+    for url in ('/my_tickets', '/ticket/x', '/payment/SIM-1'):
         resp = client.get(url)
         assert resp.status_code == 302 and '/login_page' in resp.headers['Location'], url
     assert not fake_db.executed

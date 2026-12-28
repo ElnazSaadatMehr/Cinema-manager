@@ -13,8 +13,7 @@ def test_connection():
     print("Connection string:", conn_str)
     conn = get_db_connection()
     if not conn:
-        print("❌ Could not connect to the database (see the error printed above)")
-        return False
+        raise ConnectionError("❌ Could not connect to the database (see the error printed above)")
 
     try:
         cursor = conn.cursor()
@@ -23,19 +22,15 @@ def test_connection():
                              ("Seats", "Seat"), ("Tickets", "Ticket")):
             cursor.execute(f"SELECT COUNT(*) FROM {table}")
             print(f"✅ {label} in database: {cursor.fetchone()[0]}")
+    finally:
         conn.close()
-        return True
-    except Exception as e:
-        print(f"❌ Query failed: {e}")
-        conn.close()
-        return False
 
 
 def test_user_creation():
     """Insert a throw-away user, then delete it again."""
     conn = get_db_connection()
     if not conn:
-        return False
+        raise ConnectionError("❌ Could not connect to the database (see the error printed above)")
 
     try:
         cursor = conn.cursor()
@@ -49,14 +44,10 @@ def test_user_creation():
         cursor.execute("DELETE FROM [User] WHERE Username = ?", ("test_user_123",))
         conn.commit()
         print("✅ Test user removed")
+    finally:
         conn.close()
-        return True
-    except Exception as e:
-        print(f"❌ User creation test failed: {e}")
-        conn.close()
-        return False
 
 
 if __name__ == "__main__":
-    if test_connection():
-        test_user_creation()
+    test_connection()
+    test_user_creation()
