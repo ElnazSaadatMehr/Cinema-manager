@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block extra_css %}{% if m %}<link rel="stylesheet" href="/static/css/movie-detail.css">{% endif %}{% endblock %}
 {% block content %}
-<section class="panel">
+<section class="panel {{'cinema-list' if not m}}">
 {% if m %}
 <header class="film-detail">
 {% if m.PosterURL or m.BannerURL %}<img src="{{m.PosterURL or m.BannerURL}}" alt="{{m.Title}}">{% endif %}
@@ -86,14 +86,32 @@
 {% endif %}
 {% if promos %}<details><summary>{{L('کدهای تخفیف','Discount codes')}}</summary>
 {% for p in promos %}<p>{{L('کد','Code')}} <bdi>{{p.Code}}</bdi>: {{p.PercentOff|num}}% {{L('تا','until')}} {{p.Ends|localdate}} · {{L('حداقل','Minimum')}} {{p.MinAmount|toman}} · {{L('سقف','Limit')}} {{p.LimitAmount|toman}} · {{L('سینما','Cinema')}} {{p.CinemaID or L('همه','All')}} · {{L('فیلم','Movie')}} {{p.FilmID or L('همه','All')}}</p>{% endfor %}</details>{% endif %}
-{% for s in rows %}
-{% if loop.changed(s.ShowDate,s.CinemaID) %}
+{% for sessions in cinemas %}
+{% set s=sessions[0] %}
+{% set films=sessions|unique(attribute='FilmID')|list %}
+<details class="cinema-schedule" {% if m or count %}open{% endif %}>
+<summary class="cinema-card">
+<span class="cinema-index">{{loop.index|num}}</span>
+{% if not m %}
+{% set posters=films|selectattr('PosterURL')|list %}
+{% if posters %}<span class="cinema-posters">{% for film in posters[:3] %}<img loading="lazy" src="{{film.PosterURL}}" alt="">{% endfor %}</span>{% endif %}
+{% endif %}
+<span class="cinema-info">
+<strong><bdi>{{s.CinemaName}}</bdi></strong>
+<small>{% if s.City %}<bdi>{{s.City}}</bdi> · {% endif %}{{films|length|num}} {{L('فیلم','movies')}} · {{sessions|length|num}} {{L('سانس','showtimes')}}</small>
+{% if not m %}<small>{% for film in films[:3] %}<bdi>{{L(film.PersianTitle or film.Title,film.Title)}}</bdi>{{L('، ',', ') if not loop.last}}{% endfor %}{{' …' if films|length>3}}</small>{% endif %}
+</span>
+<span class="cinema-toggle"><span>{{L('مشاهدهٔ سانس‌ها','View showtimes')}}</span><span>{{L('بستن سانس‌ها','Hide showtimes')}}</span></span>
+</summary>
 <div class="venue">
-<h3><bdi>{{s.CinemaName}}</bdi> · {{s.ShowDate|localdate}}</h3>
 <details><summary>{{L('آدرس و تماس','Location & contact')}}</summary>
 <a href="https://www.google.com/maps/search/?api=1&query={{(s.City~' '~s.Street~' '~s.CinemaName)|urlencode}}" target="_blank" rel="noopener"><bdi>{{s.City}} {{s.Street or ''}} {{s.Alley or ''}}</bdi> · {{L('نقشه','Map')}}</a>
 {% if s.Phone1 %}<a dir="ltr" href="tel:{{s.Phone1}}">{{s.Phone1}}</a>{% endif %}
-</details></div>{% endif %}
+</details></div>
+{% for s in sessions %}
+{% if loop.changed(s.ShowDate) %}
+<h4 class="show-day">{{s.ShowDate|localdate}}</h4>
+{% endif %}
 <article class="show-row"><strong dir="ltr">{{s.StartTime|hhmm}}</strong>
 <div><a href="{{url_for('catalog.explore',film=s.FilmID,day=s.ShowDate if not this_week else none)}}"><bdi>{{L(s.PersianTitle or s.Title,s.Title)}}</bdi></a>
 {% if filters.sort=='stars' and s.Stars %}<span class="text-gold">★ {{s.Stars|round(1)|num}}</span>{% endif %}
@@ -101,6 +119,8 @@
 <b>{{s.Price|toman}}</b>
 {% if s.FreeCount %}<a class="btn btn-primary" href="{{url_for('index' if session.username else 'login_page',book=s.FilmID,cinema=s.CinemaID,hall=s.HallNumber,day=s.ShowDate,start=s.StartTime)}}">{{L('انتخاب صندلی','Choose seats') if session.username else L('ورود و انتخاب صندلی','Sign in to choose seats')}}</a>
 {% else %}<form method="post" action="/social/{{s.FilmID}}">{{token()}}<button name="wait" value="{{s.ShowID}}">{{L('تکمیل ظرفیت · خبرم کن','Sold out · Notify me')}}</button></form>{% endif %}</article>
+{% endfor %}
+</details>
 {% else %}<p>{{L('سانسی پیدا نشد.','No showtimes found.')}}
 {% if not count %}<a href="{{'/explore' if m else '/'}}">{{L('مشاهدهٔ همه','Browse all')}}</a>{% endif %}</p>{% endfor %}
 </div>
