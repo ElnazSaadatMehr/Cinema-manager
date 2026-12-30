@@ -101,7 +101,7 @@ def explore(film=None):
     sorts={'cheap':'Price','expensive':'Price DESC','popular':'Sold DESC','new':'ReleaseYear DESC,FilmID DESC',
            'stars':'Stars DESC','cinema':'CinemaName'}
     priority=sorts.get(a.get('sort'))
-    sort=(priority+',' if priority else '')+'ShowDate,StartTime,ShowID'
+    sort='CinemaName,CinemaID,ShowDate,'+(priority+',' if priority and priority!='CinemaName' else '')+'StartTime,ShowID'
     filters={key:a[key] for key in (*conditions,'free') if a.get(key)}
     this_week=not filters
     if this_week:
@@ -125,7 +125,7 @@ def explore(film=None):
             reviews=c.execute("""SELECT R.*,(SELECT COUNT(*) FROM Vote V WHERE V.FilmID=R.FilmID AND V.Author=R.Username) Votes
                     FROM Review R WHERE FilmID=? AND Hidden=0""",(film,)).fetchall()
         rows=c.execute(f"""WITH Schedule AS (
-            SELECT S.*,M.Title,M.PersianTitle,M.ReleaseYear,C.CinemaName,C.City,C.Street,C.Alley,C.Phone1,
+            SELECT S.*,M.Title,M.PersianTitle,M.PosterURL,M.ReleaseYear,C.CinemaName,C.City,C.Street,C.Alley,C.Phone1,
               (SELECT AVG(CAST(Score AS float)) FROM Review WHERE FilmID=S.FilmID AND Hidden=0) Stars,
               (SELECT COUNT(*) FROM Ticket B WHERE B.CinemaID=S.CinemaID AND B.HallNumber=S.HallNumber
                 AND B.ShowDate=S.ShowDate AND B.StartTime=S.StartTime AND B.TicketStatus='Paid') Sold,
@@ -137,7 +137,10 @@ def explore(film=None):
             WHERE {' AND '.join(where)})
             SELECT * FROM Schedule {'WHERE FreeCount>0' if a.get('free') else ''} ORDER BY {sort}""",tuple(args)).fetchall()
         promos=c.execute("SELECT * FROM DiscountCode WHERE Ends>=CAST(GETDATE() AS date)").fetchall()
-    return render_template('explore.html',rows=rows,m=movie,meta=meta,reviews=reviews,promos=promos,
+    cinemas={}
+    for row in rows:
+        cinemas.setdefault(row.CinemaID,[]).append(row)
+    return render_template('explore.html',rows=rows,cinemas=cinemas.values(),m=movie,meta=meta,reviews=reviews,promos=promos,
                            filters=filters,this_week=this_week)
 
 
