@@ -206,8 +206,35 @@ html[dir=rtl]{direction:rtl;--font:Vazirmatn,Tahoma,sans-serif}
 .show-row small{display:block}
 .show-row div a{text-decoration:none;font-weight:bold}
 .show-row div a:hover{color:var(--gold)}
-.venue{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-top:.85rem;gap:.2rem 1rem}
-#schedule .venue h3{margin:0;font-size:1rem;text-align:start}
+.panel.cinema-list{width:min(920px,94%);padding:0;background:transparent;border:0}
+.cinema-list .schedule-head h2{color:var(--ink);font-size:1.55rem}
+.cinema-list #schedule .filter-form{border:0;padding:0;margin-block:1rem}
+#schedule .cinema-schedule{margin-top:.9rem;border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;background:var(--surface)}
+#schedule .cinema-schedule:is([open],:hover,:focus-within){border-color:var(--gold)}
+#schedule .cinema-card{display:flex;align-items:center;gap:1.2rem;padding:1rem 1.3rem;list-style:none;color:var(--ink);line-height:1.7}
+.cinema-card::-webkit-details-marker{display:none}
+.cinema-index{display:grid;place-items:center;min-width:2.4rem;height:2.4rem;border-radius:50%;background:var(--raised);font-size:1.12rem}
+.cinema-schedule[open] .cinema-index{background:var(--gold);color:var(--gold-ink)}
+.cinema-posters{display:flex;align-items:center;flex:none}
+.cinema-posters img{width:64px;height:94px;object-fit:cover;border:2px solid var(--surface)}
+.cinema-posters img+img{margin-inline-start:-42px}
+.cinema-info{flex:1;min-width:0;font-size:1.1rem}
+.cinema-info small{display:block;color:var(--muted);font-size:.87rem;font-weight:400}
+.cinema-toggle{color:var(--gold);border:1px solid var(--line);border-radius:10px;font-size:.87rem;padding:.55rem .85rem}
+.cinema-schedule:not([open]) .cinema-toggle span:last-child,.cinema-schedule[open] .cinema-toggle span:first-child{display:none}
+@media(max-width:650px){
+  #schedule .cinema-card{flex-wrap:wrap;gap:.7rem;padding:.85rem}
+  .cinema-toggle{width:100%;text-align:center}
+  .cinema-posters img{width:47px;height:70px}
+  .cinema-posters img+img{margin-inline-start:-34px}
+  .cinema-info{font-size:.97rem}
+  .cinema-info small{font-size:.8rem}
+  .cinema-index{min-width:1.9rem;height:1.9rem}
+}
+.cinema-schedule .show-row{margin-inline:clamp(.65rem,2vw,1.25rem)}
+.cinema-schedule .show-row:last-child{border:0}
+.cinema-schedule .show-day{margin:0;text-align:start;font-size:.95rem;color:var(--ink);background:var(--canvas);padding:.4rem 1rem}
+.venue{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem 1rem;background:var(--raised);padding:.8rem 1rem}
 #schedule .venue details{margin:0;padding:0;border:none;font-size:.85rem}
 #schedule .venue summary{color:var(--muted);font-weight:500}
 .venue a{display:block}
