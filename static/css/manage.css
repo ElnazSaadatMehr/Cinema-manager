@@ -24,7 +24,7 @@ html:has(.manage-dialog[open]){overflow:hidden}
 .manage-dialog::backdrop{background:rgb(8 15 30 / .58);backdrop-filter:blur(5px)}
 .dialog-head{padding:1rem 1.4rem;border-bottom:1px solid var(--line)}
 .dialog-head h2{color:var(--ink);font-size:1.2rem;margin:0;text-align:start;border-inline-start:4px solid var(--gold);padding-inline-start:.7rem}
-.dialog-head .dismiss{font:1.6rem/1 Arial;width:38px;height:38px;padding:0;background:var(--raised);border:0;color:var(--ink);border-radius:50%}
+.dialog-head .dismiss{display:grid;place-items:center;text-align:center;flex-shrink:0;font:1.6rem/1 Arial;width:38px;height:38px;padding:0;background:var(--raised);border:0;color:var(--ink);border-radius:50%}
 .dismiss:hover{color:var(--gold)}
 .dialog-content{overflow:auto;overscroll-behavior:contain;padding:1.3rem;scrollbar-color:var(--line) transparent}
 .dialog-content>details{border:none;padding:0}
