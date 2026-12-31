@@ -1,0 +1,100 @@
+.panel.profile-panel {
+  width:min(920px,94%);padding:0;border:0;background:transparent;
+  font-size:.9375rem;line-height:1.65;
+}
+.profile-panel h2 {
+  display:flex;align-items:center;gap:.55rem;
+  font-size:1.08rem;text-align:start;margin:1.4rem 0 .65rem;line-height:1.5;
+}
+.profile-account,.profile-orders,.favorite-film,.profile-panel .profile-notice {
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+}
+.profile-account {padding:1rem 1.2rem .75rem}
+.profile-heading {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:1.5rem}
+.profile-heading>div+div {border-inline-start:1px solid var(--line);padding-inline:1.5rem .6rem}
+.profile-heading h1 {font-size:1.25rem;text-align:start;margin:0 0 .2rem}
+.profile-heading small,.profile-name>bdi,.favorite-film small,.order-meta,.order-ref,.profile-empty {
+  display:block;color:var(--muted);font-size:.82rem;
+}
+.profile-account details {border:0;padding:0}
+.profile-account summary {font-size:.85rem;margin:.65rem 0 0;padding-top:.65rem;border-top:1px solid var(--line)}
+.profile-empty {grid-column:1/-1;padding:.9rem 1rem}
+.profile-panel .profile-empty a {color:var(--gold);margin-inline-start:.4rem}
+
+.profile-panel :is(.profile-order,.favorite-film) {
+  display:grid;align-items:center;text-decoration:none;
+  transition:background var(--transition),border-color var(--transition);
+}
+.profile-panel :is(.profile-order,.favorite-film):is(:hover,:focus-visible) {background:var(--raised)}
+.favorite-film:is(:hover,:focus-visible) {border-color:var(--gold)}
+.profile-panel .icon-next {color:var(--gold)}
+[dir=rtl] .profile-panel .icon-next {transform:scaleX(-1)}
+.profile-poster {
+  position:relative;display:grid;place-items:center;width:44px;aspect-ratio:2/3;
+  background:var(--canvas);color:var(--muted);border-radius:8px;
+}
+.profile-poster img:not([hidden]) {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-poster img[hidden] {display:none}
+.profile-order {
+  grid-template-columns:auto minmax(0,1fr) auto 8.5rem auto;
+  grid-template-areas:"poster film amount state next" "poster meta ref state next";
+  gap:.12rem 1rem;padding:.75rem 1rem;
+}
+.profile-order:first-child {border-start-start-radius:15px;border-start-end-radius:15px}
+.profile-order:last-child {border-end-start-radius:15px;border-end-end-radius:15px}
+.profile-order+.profile-order {border-top:1px solid var(--line)}
+.profile-order .profile-poster {grid-area:poster}
+.order-film {grid-area:film;align-self:end;font-size:1rem}
+.order-meta {grid-area:meta;align-self:start;display:flex;gap:.15rem .75rem;flex-wrap:wrap}
+.order-show {flex-basis:100%;color:var(--ink)}
+.order-meta span {white-space:nowrap;border-inline-start:1px solid var(--line);padding-inline-start:.75rem}
+.order-amount {grid-area:amount;align-self:end;font-size:.9rem}
+.order-ref {grid-area:ref;align-self:start;letter-spacing:.04em;font: .78rem/1.7 monospace}
+.profile-order .icon-next {grid-area:next}
+.order-state {
+  grid-area:state;justify-self:center;display:inline-flex;align-items:center;gap:.35rem;
+  font-size:.8rem;font-weight:600;white-space:nowrap;border-radius:2rem;padding:.24rem .7rem;
+  color:var(--muted);background:color-mix(in srgb,currentColor 10%,transparent);
+}
+.order-state .icon {width:16px;height:16px;stroke-width:2}
+.order-state[data-state=Paid] {color:var(--ok)}
+.order-state[data-state=Cancelled] {color:var(--bad)}
+.order-state[data-state=Expired] {color:var(--warn)}
+.order-state[data-state=Reserved] {color:var(--info)}
+.order-state[data-state=Refunded] {color:var(--muted)}
+
+.profile-favorites {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,275px),1fr));gap:.75rem}
+.favorite-film {grid-template-columns:auto minmax(0,1fr) auto;gap:.9rem;padding:.75rem}
+.favorite-film .profile-poster {width:56px}
+.favorite-film small {margin-top:.25rem}
+.profile-panel .profile-notice {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.35rem .8rem;
+  margin-top:.55rem;padding:.8rem 1rem;font-size:.875rem;
+}
+.profile-notice svg {width:34px;height:34px;padding:7px;border-radius:50%;background:var(--raised);color:var(--gold)}
+.profile-notice time {display:block;color:var(--muted);font-size:.78rem;margin-top:.18rem}
+.profile-notice a {color:var(--gold);font-size:.82rem;font-weight:600;text-decoration:none;padding:.5rem .3rem}
+.profile-notice a:hover {text-decoration:underline}
+
+@media(max-width:680px) {
+  .profile-account {padding:.9rem}
+  .profile-heading {grid-template-columns:1fr 1fr;gap:.8rem}
+  .profile-name {grid-column:1/-1}
+  .profile-heading>div+div {padding:0;border:0}
+  .profile-order {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"poster film state" "poster meta meta" "poster ref amount";
+    gap:.3rem .6rem;padding:.8rem;
+  }
+  .profile-order .icon-next {display:none}
+  .order-film,.order-amount,.order-ref {align-self:center}
+  .order-film {font-size:.92rem}
+  .order-meta,.order-ref,.order-state {font-size:.75rem}
+  .order-meta {column-gap:.4rem}
+  .order-meta span {padding-inline-start:.4rem}
+  .order-state {justify-self:end;padding:.2rem .5rem;gap:.22rem}
+  .order-amount {justify-self:end;font-size:.82rem}
+  .profile-panel .profile-notice {grid-template-columns:auto minmax(0,1fr);padding:.7rem;column-gap:.6rem}
+  .profile-notice svg {align-self:start}
+  .profile-notice a {grid-column:2;justify-self:start;padding:.35rem 0}
+}

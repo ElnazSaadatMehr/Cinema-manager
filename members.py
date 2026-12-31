@@ -182,8 +182,16 @@ def profile():
             session['first_name']=first
             session['version']=user.AuthVersion+1
             return redirect('/profile')
-        history=c.execute("""SELECT O.*, (SELECT COUNT(*) FROM Ticket T WHERE T.OrderID=O.OrderID) Seats
-            FROM Orders O WHERE Username=? OR (GiftTo=? AND State='Paid') ORDER BY CreatedAt DESC""",(name,name)).fetchall()
+        history=c.execute(f"""SELECT O.OrderID,O.CreatedAt,O.State,O.Total,O.Discount,
+                   Items.Seats,Items.ShowAt,M.Title,M.PersianTitle,M.PosterURL
+            FROM Orders O
+            OUTER APPLY (
+                SELECT COUNT(*) Seats,MIN(S.FilmID) FilmID,MIN({SESSION_STARTS_AT}) ShowAt
+                FROM Ticket T {SHOW} WHERE T.OrderID=O.OrderID
+            ) Items
+            LEFT JOIN Movie M ON M.FilmID=Items.FilmID
+            WHERE O.Username=? OR (O.GiftTo=? AND O.State='Paid')
+            ORDER BY O.CreatedAt DESC""",(name,name)).fetchall()
         favorites=c.execute("""SELECT M.* FROM Favorite F JOIN Movie M ON F.FilmID=M.FilmID WHERE F.Username=?""",(name,)).fetchall()
         rows=c.execute("SELECT TOP 80 CreatedAt,Body FROM Notice WHERE Username=? ORDER BY ID DESC",(name,)).fetchall()
         notices=[(n.CreatedAt, *notice_content(n.Body, english=session.get('lang')=='en')) for n in rows]
