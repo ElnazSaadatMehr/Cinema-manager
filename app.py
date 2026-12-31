@@ -312,7 +312,16 @@ def index():
             GROUP BY M.FilmID,M.Title,M.PersianTitle,M.PosterURL,M.DurationMin
             ORDER BY NextShow,M.FilmID
         """).fetchall()
-    return render_template('landing.html', movies=featured, landing=True)
+        cinemas = conn.cursor().execute(f"""
+            SELECT TOP (4) C.CinemaName,C.City,MIN({SESSION_STARTS_AT}) AS NextShow,
+                   COUNT(DISTINCT S.FilmID) AS FilmCount
+            FROM Cinema C JOIN [Session] S ON C.CinemaID=S.CinemaID
+            JOIN Movie M ON M.FilmID=S.FilmID
+            WHERE M.MovieStatus='NowShowing' AND S.Cancelled=0 AND {SESSION_STARTS_AT}>GETDATE()
+            GROUP BY C.CinemaID,C.CinemaName,C.City
+            ORDER BY NextShow,C.CinemaID
+        """).fetchall()
+    return render_template('landing.html', movies=featured, cinemas=cinemas, landing=True)
 
 
 @app.route('/movies')

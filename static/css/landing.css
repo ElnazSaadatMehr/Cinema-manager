@@ -44,6 +44,28 @@
 .discover a:hover {border-color:var(--gold)}
 .discover .icon {color:var(--gold);width:25px;height:25px}
 .discover span {margin-inline-start:auto;color:var(--muted)}
+.venue-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+.venue-list a {
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem;
+  padding:1.1rem;border:1px solid var(--line);border-radius:16px;background:var(--surface);
+  overflow-wrap:anywhere;
+}
+.venue-list a:hover {border-color:var(--gold)}
+.venue-list svg {width:3.5rem;padding:.45rem;background:#101932;color:#ffce80;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;fill:none;border-radius:13px}
+.venue-list h3 {font:700 1rem/1.6 var(--font);text-align:start;color:var(--ink)}
+.venue-list small,.venue-list p {font-size:.82rem;color:var(--muted);line-height:1.8}
+.venue-list strong {color:var(--gold);font-size:.87rem;border-inline-start:1px dashed var(--line);padding:.8rem 0;padding-inline-start:1rem}
+.landing-faq details {border-bottom:1px solid var(--line);color:var(--ink)}
+.landing-faq summary {display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:.95rem .3rem;font-weight:600}
+.landing-faq summary::after {content:'+';font:1.4rem/1 sans-serif;color:var(--gold)}
+.landing-faq details[open] summary::after {content:'−'}
+.landing-faq p {color:var(--muted);line-height:2;font-size:.92rem;padding:0 .3rem 1rem;max-width:75ch}
+@media(max-width:510px) {
+  .venue-list a {grid-template-columns:auto 1fr;gap:.5rem .85rem}
+  .venue-list strong {grid-column:1/-1;border:0;border-top:1px dashed var(--line);padding:.65rem 0 0;text-align:center}
+  .landing-heading h2 {font-size:1.1rem}
+  .landing-heading a {font-size:.8rem}
+}
 @media(max-width:1150px) {
   .now-playing {gap:.7rem}
   .now-playing .movie-card {grid-template-columns:1fr;align-content:start;gap:.7rem}

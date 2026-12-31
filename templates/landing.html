@@ -52,5 +52,37 @@
         <a href="{{url_for('catalog.popular')}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l7-7 4 4 7-9M14 6h7v7"/></svg>{{L('پرفروش‌های ماه','Monthly best sellers')}}<span aria-hidden="true"></span></a>
         <a href="{{url_for('catalog.stars')}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>{{L('برترین‌های تماشاگران','Audience favorites')}}<span aria-hidden="true"></span></a>
     </nav>
+    {% if cinemas %}
+    <section>
+        <div class="landing-heading">
+            <h2>{{L('انتخاب سینما','Choose a cinema')}}</h2>
+            <a href="{{url_for('catalog.explore')}}">{{L('همهٔ سانس‌ها','All showtimes')}}<span aria-hidden="true"></span></a>
+        </div>
+        <div class="venue-list">
+        {% for c in cinemas %}
+            <a href="{{url_for('catalog.explore',cinema=c.CinemaName,city=c.City or None,_anchor='schedule')}}">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M3 42h42M6 42V21h36v21M10 21V11h8V6h12v5h8v10M19 42V30h10v12m-5-12v12M10 31h5v6h-5zm23 0h5v6h-5z"/>
+                    <path d="M3 21h42v6H3zM8 24h32" stroke-dasharray="none"/>
+                    <path fill="currentColor" stroke="none" d="m24 9 1.6 3.3 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/>
+                </svg>
+                <div>
+                    <h3><bdi>{{c.CinemaName}}</bdi></h3>
+                    <small>{% if c.City %}<bdi>{{c.City}}</bdi> · {% endif %}{{c.FilmCount|num}} {{L('فیلم','film' if c.FilmCount==1 else 'films')}}</small>
+                    <p>{{L('سانس بعدی','Next show')}} · {{c.NextShow.date()|localdate}} · <bdi dir="ltr">{{c.NextShow|hhmm}}</bdi></p>
+                </div>
+                <strong>{{L('برنامهٔ سینما','Showtimes')}}</strong>
+            </a>
+        {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    <section class="landing-faq">
+        <div class="landing-heading">
+            <h2>{{L('پرسش‌های رایج','FAQs')}}</h2>
+            <a href="{{url_for('members.help_page')}}">{{L('راهنما و تماس','Help & contact')}}<span aria-hidden="true"></span></a>
+        </div>
+        {% include '_ticket_faq.html' %}
+    </section>
 </div>
 {% endblock %}
