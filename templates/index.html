@@ -88,10 +88,32 @@
             <p id="seatWarning" role="alert"></p>
             <div class="seat-selection-info" id="seatSelectionInfo" aria-live="polite"></div>
             <div class="shop">
-                <select name="mode" aria-label="{{L('روش پرداخت','Payment method')}}"><option value="Online">{{L('آنلاین · ۱۰ دقیقه','Online · 10 minutes')}}</option><option value="Cash">{{L('پرداخت حضوری','At the counter')}}</option></select>
-                <select name="snack" aria-label="{{L('خوراکی','Snack')}}"><option value="">{{L('بدون خوراکی','No snacks')}}</option>{% for s,p in snacks.items() %}<option value="{{s}}">{{s|tr}} {{p|toman}}</option>{% endfor %}</select>
-                <input name="gift" placeholder="{{L('نام کاربری گیرندهٔ هدیه','Gift recipient username')}}">
-                <input name="coupon" placeholder="{{L('کد تخفیف','Discount code')}}">
+                <div>
+                    <label for="paymentMode">{{L('شیوهٔ پرداخت','Payment method')}}</label>
+                    <select id="paymentMode" name="mode" aria-describedby="paymentHint">
+                        <option value="Online">{{L('آنلاین','Online')}}</option>
+                        <option value="Cash">{{L('حضوری در گیشهٔ سینما','At the cinema counter')}}</option>
+                    </select>
+                    <small id="paymentHint" aria-live="polite">
+                        <span>{{L('مهلت پرداخت: ۱۰ دقیقه پس از رزرو یا تا شروع سانس، هرکدام زودتر باشد.','Pay within 10 minutes of booking or before showtime, whichever comes first.')}}</span>
+                        <span>{{L('تا مهلت درج‌شده در سفارش، مبلغ را در گیشهٔ سینما پرداخت کنید.','Pay at the cinema counter by the deadline shown on your order.')}}</span>
+                    </small>
+                </div>
+                <div>
+                    <label for="bookingSnack">{{L('خوراکی انتخابی','Snack selection')}}</label>
+                    <select id="bookingSnack" name="snack">
+                        <option value="">{{L('بدون خوراکی','No snacks')}}</option>
+                        {% for s,p in snacks.items() %}<option value="{{s}}">{{s|tr}} · {{p|toman}}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="giftRecipient">{{L('نام کاربری گیرندهٔ هدیه','Gift recipient username')}} <small>{{L('(اختیاری)','(optional)')}}</small></label>
+                    <input id="giftRecipient" name="gift" dir="auto" placeholder="{{L('مثلاً ali_1379','e.g. ali_1379')}}" autocapitalize="none" spellcheck="false">
+                </div>
+                <div>
+                    <label for="bookingCoupon">{{L('کد تخفیف','Discount code')}} <small>{{L('(اختیاری)','(optional)')}}</small></label>
+                    <input id="bookingCoupon" name="coupon" dir="auto" placeholder="{{L('مثلاً CINEMA20','e.g. CINEMA20')}}" spellcheck="false">
+                </div>
             </div>
         </div>
         <div class="line">

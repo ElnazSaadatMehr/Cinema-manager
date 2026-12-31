@@ -128,8 +128,6 @@ html[dir=rtl]{direction:rtl;--font:Vazirmatn,Tahoma,sans-serif}
 .seat-map-body{overflow-x:auto;padding-block:.35rem}
 .seat-screen{font-size:.8rem;color:var(--muted)}
 .seat-screen-arc{margin-top:.5rem}
-.shop{display:flex;flex-wrap:wrap;gap:.5em}
-.shop input,.shop select{min-width:0;width:46%}
 .modal .modal-content{max-height:90vh;overflow:auto}
 .panel label{display:grid;font-size:.95rem;max-width:100%}
 .password-field{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
@@ -269,8 +267,14 @@ body:has(dialog[open]){overflow:hidden}
 #zone button{margin:.25rem}
 #adjacent{width:5rem}
 .adjacent{justify-content:center}
-#bookingForm .shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.8rem}
-#bookingForm .shop>*{width:100%;background:var(--surface);color:var(--ink)}
+#bookingForm .shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1rem;margin:1rem 0}
+.shop label{display:block;margin-bottom:.3rem;font-size:.9rem;font-weight:600}
+.shop small{color:var(--muted);font-size:.8rem;font-weight:400}
+.shop :is(input,select){width:100%;min-width:0;min-height:42px;background:var(--surface)}
+html[dir=rtl] .shop input:placeholder-shown{direction:rtl;text-align:right}
+#paymentHint{display:block;margin-top:.35rem;line-height:1.65}
+#paymentMode:has([value=Online]:checked) + #paymentHint span:last-child,
+#paymentMode:has([value=Cash]:checked) + #paymentHint span:first-child{display:none}
 @media(max-width:540px){
   #bookingForm .shop{grid-template-columns:1fr}
   #bookingModal .btn{font-size:.83rem;padding:.55rem .72rem}
