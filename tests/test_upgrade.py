@@ -59,7 +59,7 @@ def test_other_cinema_and_other_owner_hidden(client,fake_db,role):
 
 def test_refund_window(client,fake_db):
     login_as(client)
-    fake_db.on('SELECT T.Username,P.Amount',[('user01',Decimal(100000),0,22000,'abc')])
+    fake_db.on('SELECT T.Username,P.Amount',[('user01',Decimal(100000),90,'abc')])
     post(client,'/refund/t-1')
     assert fake_db.sql_containing('INSERT Refund')[0][1]==('t-1',90000)
     assert fake_db.sql_containing('Wallet=Wallet+')[0][1]==(90000,'user01')

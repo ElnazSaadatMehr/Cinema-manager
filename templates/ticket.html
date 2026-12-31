@@ -4,6 +4,7 @@
 {% set state='Cancelled' if t.Cancelled else t.ReleasedAs or ('Used' if t.CheckedAt else t.TicketStatus) %}
 {% set reserved=state=='Reserved' %}
 {% set paid=t.TicketStatus=='Paid' and not t.Cancelled %}
+{% set refundable=own and t.RefundRate %}
 {% block title %}{{L('بلیت','Ticket')}} · {{t.Title}}{% endblock %}
 {% block heading %}{{L('جزئیات بلیت','Ticket details')}}{% endblock %}
 
@@ -22,6 +23,7 @@
     {% elif paid %}
         <h2>{{L('بلیت پرداخت شده','Ticket paid')}}</h2>
         {% if t.CheckedAt %}<p>{{L('زمان ورود','Checked in')}}: {{t.CheckedAt|localdate}}</p>
+        {% elif not t.IsFuture %}<p>{{L('زمان شروع این سانس گذشته است.','This show has already started.')}}</p>
         {% else %}<p>{{L('۱۵ دقیقه زودتر حاضر شوید و بلیت را در ورودی نشان دهید.','Arrive 15 minutes early and present your ticket at the entrance.')}}</p>{% endif %}
     {% elif reserved %}
         <h2>{{L('صندلی رزرو شده','Seat reserved')}}</h2>
@@ -49,7 +51,8 @@
         {% if t.OrderID %}
         <a class="pay-action" href="{{url_for('orders.checkout',oid=t.OrderID)}}">
             {% if reserved %}{{icon('card')}}{{L('ادامه و پرداخت سفارش','Continue to payment')}}
-            {% else %}{{icon('ticket')}}{{L('مشاهدهٔ سفارش و استرداد','Order & refunds')}}{% endif %}
+            {% elif refundable %}{{icon('ticket')}}{{L('مشاهدهٔ سفارش و استرداد','Order & refunds')}}
+            {% else %}{{icon('ticket')}}{{L('مشاهدهٔ سفارش','View order')}}{% endif %}
         </a>
         {% endif %}
         {% if can_pay and reserved %}
@@ -61,8 +64,10 @@
         {% if paid or state in ('Reserved','Pending') %}
         <button type="button" class="pay-action secondary" onclick="window.print()">{{icon('print')}}{{L('چاپ بلیت','Print Ticket')}}</button>
         {% endif %}
-        {% if own and paid and not t.OrderID and not t.CheckedAt %}
+        {% if refundable and not t.OrderID %}
         <form method="post" action="/refund/{{t.TicketID}}">{{token()}}<button class="text-action">{{L('استرداد به کیف پول','Refund to wallet')}}</button></form>
+        {% elif own and paid and not t.CheckedAt and not refundable %}
+        <p class="checkout-note">{{L('مهلت استرداد تمام شده است.','Refund period has ended.')}}</p>
         {% endif %}
         {% if can_cancel and reserved %}
         <form action="{{url_for('cancel_ticket',ticket_id=t.TicketID)}}" method="post" onsubmit="return confirm('{{L('رزرو لغو و صندلی آزاد شود؟','Cancel this reservation and release the seat?')}}')">

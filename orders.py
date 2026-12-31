@@ -16,6 +16,13 @@ from database import db, SESSION_STARTS_AT
 bp = Blueprint('orders', __name__)
 SHOW = """JOIN [Session] S ON T.CinemaID=S.CinemaID AND T.HallNumber=S.HallNumber
  AND T.ShowDate=S.ShowDate AND T.StartTime=S.StartTime"""
+# Use the showtime and SQL Server clock for both the page and the locked refund check.
+REFUND_RATE = f"""CASE
+    WHEN T.TicketStatus<>'Paid' OR T.CheckedAt IS NOT NULL THEN 0
+    WHEN S.Cancelled=1 OR {SESSION_STARTS_AT}>=DATEADD(hour,24,SYSDATETIME()) THEN 100
+    WHEN {SESSION_STARTS_AT}>=DATEADD(hour,6,SYSDATETIME()) THEN 90
+    WHEN {SESSION_STARTS_AT}>=DATEADD(hour,2,SYSDATETIME()) THEN 70
+    ELSE 0 END"""
 SCOPE = """EXISTS (SELECT 1 FROM UserCinema UC WHERE UC.Username=? AND UC.CinemaID=T.CinemaID)"""
 SNACKS = {'پاپ‌کورن': 50000, 'نوشیدنی': 25000}
 
@@ -175,7 +182,8 @@ def checkout(oid):
         order = c.fetchone()
         if not order:
             abort(404)
-        c.execute(f"""SELECT T.*,M.Title,M.PersianTitle,M.PosterURL,C.CinemaName,S.Cancelled,CASE WHEN {allowed} THEN 1 ELSE 0 END CanStaff,
+        c.execute(f"""SELECT T.*,M.Title,M.PersianTitle,M.PosterURL,C.CinemaName,S.Cancelled,
+             {REFUND_RATE} AS RefundRate,CASE WHEN {allowed} THEN 1 ELSE 0 END CanStaff,
              R.Amount AS Returned FROM Ticket T {SHOW} JOIN Movie M ON S.FilmID=M.FilmID
              JOIN Cinema C ON C.CinemaID=T.CinemaID LEFT JOIN Refund R ON R.QRCode=T.QRCode
              WHERE T.OrderID=? ORDER BY T.RowNo,T.SeatNo""",args+(oid,))
@@ -206,14 +214,13 @@ def checkout(oid):
 def refund(tid):
     with db() as conn:
         c = conn.cursor()
-        c.execute(f"""SELECT T.Username,P.Amount,S.Cancelled,DATEDIFF_BIG(second,SYSDATETIME(),{SESSION_STARTS_AT}),
+        c.execute(f"""SELECT T.Username,P.Amount,{REFUND_RATE} AS RefundRate,
              T.OrderID FROM Ticket T WITH(UPDLOCK) {SHOW} JOIN Payment P ON T.PaymentID=P.PaymentID
              WHERE T.QRCode=? AND T.Username=? AND T.CheckedAt IS NULL AND T.TicketStatus='Paid'""",
              (tid,session['username']))
         row = c.fetchone()
         require(row,'بلیت قابل استرداد نیست.')
-        name, amount, cancelled, seconds, oid = row
-        rate = 100 if cancelled or seconds>=86400 else 90 if seconds>=21600 else 70 if seconds>=7200 else 0
+        name, amount, rate, oid = row
         require(rate,'مهلت استرداد تمام شده است.')
         amount = round(amount*rate/100,2)
         c.execute("INSERT Refund(QRCode,Amount) VALUES(?,?)",(tid,amount))

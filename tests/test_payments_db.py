@@ -318,6 +318,33 @@ def test_web_booking_then_refresh_and_started_show(world, app_module):
     assert 'already started' in flashes(client)[-1]
 
 
+def test_refund_uses_showtime_not_order_date(world, app_module, monkeypatch):
+    client = _web_client(app_module, world)
+    monkeypatch.setenv('PAYMENT_FAILURE_RATE', '0')
+    form = {'cinema_id':world.cinema, 'hall_number':1, 'show_date':TOMORROW.isoformat(),
+            'start_time':'18:00:00','seats_json':'[{"row":1,"seat":1}]'}
+    url = post(client, '/book', form).headers['Location']
+    post(client, url, {'action':'SIM'})
+    tid = world.one('SELECT QRCode FROM Ticket WHERE Username=?', world.user)[0]
+    c = world.conn.cursor()
+    c.execute('UPDATE Orders SET CreatedAt=DATEADD(day,-3,SYSDATETIME()) WHERE Username=?', (world.user,))
+    world.conn.commit()
+    profile = client.get('/profile').get_data(as_text=True)
+    assert f'Showtime: {TOMORROW:%A, %Y-%m-%d}' in profile and 'Ordered:' in profile
+    assert '/refund/'+tid in client.get(url).get_data(as_text=True)
+    assert 'Order &amp; refunds' in client.get('/ticket/'+tid).get_data(as_text=True)
+
+    # A stale form must also fail after the show starts.
+    c.execute('UPDATE Ticket SET ShowDate=? WHERE QRCode=?', (YESTERDAY, tid))
+    world.conn.commit()
+    assert '/refund/' not in client.get(url).get_data(as_text=True)
+    assert 'Refund period has ended.' in client.get('/ticket/'+tid).get_data(as_text=True)
+    post(client, '/refund/'+tid)
+    assert world.status(tid)=='Paid'
+    assert world.one('SELECT COUNT(*) FROM Refund WHERE QRCode=?', tid)[0]==0
+    assert world.one('SELECT Wallet FROM [User] WHERE Username=?', world.user)[0]==0
+
+
 def test_group_payment_decline_retry_and_refund(world, app_module, monkeypatch):
     client = _web_client(app_module, world)
     form = {'cinema_id':world.cinema, 'hall_number':1, 'show_date':TOMORROW.isoformat(),

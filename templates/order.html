@@ -21,10 +21,12 @@
             {% if t.Returned %}<p>{{L('بازگشت به کیف پول','Wallet refund')}}: {{t.Returned|toman}}</p>{% endif %}
             {% if t.TicketStatus=='Paid' %}
                 {% if not t.Cancelled and (owner or o.GiftTo==session.username) %}{{downloads(t.QRCode)}}{% endif %}
-                {% if owner and not t.CheckedAt %}
+                {% if owner and t.RefundRate %}
                 <form method="post" class="no-print" action="/refund/{{t.QRCode}}" onsubmit="return confirm('{{L('استرداد طبق قوانین به کیف پول؟','Refund to your wallet under the refund policy?')}}')">
                     {{token()}}<button class="text-action">{{L('استرداد بلیت','Refund ticket')}}</button>
                 </form>
+                {% elif owner and not t.CheckedAt %}
+                <p class="checkout-note">{{L('مهلت استرداد تمام شده است.','Refund period has ended.')}}</p>
                 {% endif %}
             {% endif %}
         </section>

@@ -283,6 +283,7 @@ def _ticket_select(extra_where=''):
                O.Total-O.Discount AS OrderTotal, DATEDIFF(second,SYSDATETIME(),O.ExpiresAt) AS Remaining,
                COALESCE(T.FinalPrice,S.Price) AS Price, P.Reference AS PaymentRef, P.PaymentStatus,
                T.OrderID,T.CheckedAt,T.ReleasedAs,S.Cancelled,
+               {orders.REFUND_RATE} AS RefundRate,
                CASE WHEN {SESSION_STARTS_AT} > GETDATE() THEN 1 ELSE 0 END AS IsFuture
         FROM Ticket T
         JOIN [Session] S ON S.CinemaID = T.CinemaID AND S.HallNumber = T.HallNumber
