@@ -6,7 +6,6 @@
         <h1 class="text-gold">{{L('فیلم‌های روی پرده و اکران‌های آینده','Available Movies')}}</h1>
     </header>
     {% for m in movies if m.BannerURL %}{% if loop.first %}<a href="/movie/{{m.FilmID}}"><img src="{{m.BannerURL}}" alt="{{m.Title}}" style="width:100%;max-height:370px;object-fit:cover;border-radius:20px"></a>{% endif %}{% endfor %}
-    {% if suggestions %}<div class="panel">{{L('پیشنهاد بر اساس خرید شما','Based on your purchases')}}: {% for m in suggestions %}<a href="/movie/{{m.FilmID}}"><bdi>{{m.Title}}</bdi></a> · {% endfor %}</div>{% endif %}
     <div class="search-section">
         <form action="/" method="get" class="search-form">
             <input type="search" name="search" class="form-control search-input" placeholder="{{L('جست‌وجوی عنوان فیلم','Search by title')}}" value="{{current_search or ''}}">

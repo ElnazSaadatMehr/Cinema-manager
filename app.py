@@ -341,14 +341,8 @@ def index():
 
         cursor.execute(sql, params)
         movies = cursor.fetchall()
-        suggestions=cursor.execute("""SELECT TOP 5 M.FilmID,M.Title FROM Movie M JOIN MovieGenre G ON G.FilmID=M.FilmID
-          WHERE M.MovieStatus='NowShowing' AND G.Genre IN (SELECT B.Genre FROM Ticket T
-          JOIN [Session] S ON T.CinemaID=S.CinemaID AND T.HallNumber=S.HallNumber AND T.ShowDate=S.ShowDate
-          AND T.StartTime=S.StartTime JOIN MovieGenre B ON B.FilmID=S.FilmID
-          WHERE T.Username=? AND T.TicketStatus='Paid') GROUP BY M.FilmID,M.Title ORDER BY COUNT(*) DESC""",
-          (session.get('username'),)).fetchall() if session.get('username') else []
 
-    return render_template('index.html', movies=movies, genres=genres,suggestions=suggestions,
+    return render_template('index.html', movies=movies, genres=genres,
                            current_search=search_query, current_genre=genre_filter)
 
 
