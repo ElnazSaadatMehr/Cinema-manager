@@ -31,6 +31,6 @@
     {% if p.Reference.startswith('SIM-') %}<p class="checkout-note">{{L('نتیجهٔ این پرداخت آزمایشی تصادفی است و ارتباطی با بانک یا پول واقعی ندارد.','Simulation. This is not a decision of any bank. No real money was involved.')}}</p>{% endif %}
     <div class="checkout-actions no-print">
         <a href="{{url_for('ticket_page',ticket_id=p.TicketID)}}" class="pay-action">{{icon('ticket')}}{{L('مشاهدهٔ بلیت','View ticket')}}</a>
-        <a href="/" class="pay-action secondary">{{L('فیلم‌ها','Browse Movies')}}</a>
+        <a href="{{url_for('movie_list')}}" class="pay-action secondary">{{L('فیلم‌ها','Browse Movies')}}</a>
     </div>
 {% endblock %}

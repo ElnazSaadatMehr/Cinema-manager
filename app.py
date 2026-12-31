@@ -300,6 +300,23 @@ def _ticket_select(extra_where=''):
 
 @app.route('/')
 def index():
+    # Existing search and seat-selection links still point at the root URL.
+    if any(key in request.args for key in ('book', 'search', 'genre')):
+        return movie_list()
+    with db() as conn:
+        featured = conn.cursor().execute(f"""
+            SELECT TOP (3) M.FilmID,M.Title,M.PersianTitle,M.PosterURL,M.DurationMin,
+                   MIN({SESSION_STARTS_AT}) AS NextShow
+            FROM Movie M JOIN [Session] S ON S.FilmID=M.FilmID
+            WHERE M.MovieStatus='NowShowing' AND S.Cancelled=0 AND {SESSION_STARTS_AT}>GETDATE()
+            GROUP BY M.FilmID,M.Title,M.PersianTitle,M.PosterURL,M.DurationMin
+            ORDER BY NextShow,M.FilmID
+        """).fetchall()
+    return render_template('landing.html', movies=featured, landing=True)
+
+
+@app.route('/movies')
+def movie_list():
     search_query = request.args.get('search', '')
     genre_filter = request.args.get('genre', '')
 

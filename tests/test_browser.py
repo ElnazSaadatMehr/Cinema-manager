@@ -42,6 +42,8 @@ def test_calendar_zones_and_checkout(request, app_module, monkeypatch):
             p.on('pageerror',lambda e: errors.append(str(e)))
             p.route('https://**/*',lambda route:route.abort())
             p.goto('/')
+            assert p.inner_text('.subnav [aria-current=page]')=='خانه'
+            p.click('.landing-hero a[href="/movies"]')
             assert p.inner_text('.subnav [aria-current=page]')=='فیلم‌ها'
             p.click('#collapseMenu')
             assert p.is_hidden('#sideLinks a span')
@@ -64,7 +66,7 @@ def test_calendar_zones_and_checkout(request, app_module, monkeypatch):
             p.click('#loginForm button[type=submit]')
             p.wait_for_url('**/my_tickets#tickets')
             p.click('.quick-links a[href$="#movies"]')
-            p.wait_for_url('**/#movies')
+            p.wait_for_url('**/movies#movies')
             p.click(f'[data-film-id="{world.film}"]')
             p.click('#calendarToggle')
             assert 'شنبه' in p.inner_text('#days')

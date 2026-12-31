@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 {% block title %}{{L('فیلم‌ها | سینما آنلاین','Movies | CinemaOnline')}}{% endblock %}
 {% block content %}
+{% block listing %}
 <div class="container">
     <header class="text-center mb-1">
         <h1 class="text-gold">{{L('فیلم‌های روی پرده و اکران‌های آینده','Available Movies')}}</h1>
     </header>
     {% for m in movies if m.BannerURL %}{% if loop.first %}<a href="/movie/{{m.FilmID}}"><img src="{{m.BannerURL}}" alt="{{m.Title}}" style="width:100%;max-height:370px;object-fit:cover;border-radius:20px"></a>{% endif %}{% endfor %}
     <div class="search-section">
-        <form action="/" method="get" class="search-form">
+        <form action="{{url_for('movie_list')}}" method="get" class="search-form">
             <input type="search" name="search" class="form-control search-input" placeholder="{{L('جست‌وجوی عنوان فیلم','Search by title')}}" value="{{current_search or ''}}">
             <select name="genre" class="form-control search-genre">
                 <option value="">{{L('همهٔ ژانرها','All genres')}}</option>
@@ -15,7 +16,7 @@
             </select>
             <div class="search-actions">
                 <button class="btn btn-primary">{{L('جست‌وجو','Search')}}</button>
-                {% if current_search or current_genre %}<a href="/" class="btn btn-secondary">{{L('پاک کردن','Clear')}}</a>{% endif %}
+                {% if current_search or current_genre %}<a href="{{url_for('movie_list')}}" class="btn btn-secondary">{{L('پاک کردن','Clear')}}</a>{% endif %}
             </div>
         </form>
     </div>
@@ -46,10 +47,11 @@
             </div>
         </article>
     {% else %}
-        <div class="card text-center">{{L('فیلمی پیدا نشد.','No movies found.')}} <a href="/">{{L('همهٔ فیلم‌ها','All movies')}}</a></div>
+        <div class="card text-center">{{L('فیلمی پیدا نشد.','No movies found.')}} <a href="{{url_for('movie_list')}}">{{L('همهٔ فیلم‌ها','All movies')}}</a></div>
     {% endfor %}
     </div>
 </div>
+{% endblock %}
 {% if session.username %}
 <dialog id="bookingModal" aria-labelledby="modalMovieTitle">
     <header class="booking-head"><h2 id="modalMovieTitle"></h2>

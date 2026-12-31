@@ -256,7 +256,7 @@ def test_showtimes_api_returns_json_error_when_database_is_down(client, monkeypa
 def test_connection_is_closed_and_rolled_back_on_error(client, fake_db):
     fake_db.on('SELECT DISTINCT Genre', pyodbc.ProgrammingError('boom'))
     with pytest.raises(pyodbc.ProgrammingError):     # TESTING mode re-raises; production shows the 500 page
-        client.get('/')
+        client.get('/movies')
     assert fake_db.closed and fake_db.rollbacks == 1
 
 
@@ -778,7 +778,7 @@ def test_index_guest_and_customer(client, fake_db):
     sql, params = fake_db.sql_containing('LEFT JOIN MovieGenre G')[0]
     assert params == ['%inc%', 'Sci-Fi'] or params == ('%inc%', 'Sci-Fi')
     login_as(client)
-    html = client.get('/').get_data(as_text=True)
+    html = client.get('/movies').get_data(as_text=True)
     assert 'id="bookingModal"' in html and 'رزرو بلیت' in html and f'value="{TOKEN}"' in html
 
 

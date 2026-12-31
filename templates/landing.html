@@ -1,0 +1,56 @@
+{% extends 'index.html' %}
+{% block title %}{{L('سینما آنلاین | خرید بلیت سینما','CinemaOnline | Movie tickets')}}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{url_for('static',filename='css/landing.css')}}">{% endblock %}
+{% block listing %}
+<div class="container landing">
+    <header class="landing-hero">
+        <div class="hero-copy">
+            <div class="hero-brand">{{L('سینما آنلاین','CinemaOnline')}}</div>
+            <h1>{{L('امشب','What’s on')}} <span>{{L('چی ببینیم؟','tonight?')}}</span></h1>
+            <p>{{L('فیلم و سانس دلخواهتان را پیدا کنید و صندلی‌تان را روی نقشهٔ سالن انتخاب کنید.','Find a film, choose a showtime and pick your seat on the cinema map.')}}</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="{{url_for('movie_list')}}">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/></svg>
+                    {{L('انتخاب فیلم','Find a film')}}
+                </a>
+                <a class="btn btn-secondary" href="{{url_for('catalog.explore')}}">{{L('مشاهدهٔ سانس‌ها','Showtimes')}}</a>
+            </div>
+        </div>
+        <img src="{{url_for('static',filename='cinema-night.svg')}}" alt="" width="660" height="410">
+    </header>
+    <section id="movies" tabindex="-1">
+        <div class="landing-heading">
+            <h2>{{L('روی پرده','Now showing')}}</h2>
+            <a href="{{url_for('movie_list')}}">{{L('همهٔ فیلم‌ها','All movies')}}<span aria-hidden="true"></span></a>
+        </div>
+        <div class="now-playing">
+        {% for m in movies %}
+            {% set title=L(m.PersianTitle or m.Title,m.Title) %}
+            {% set details=url_for('catalog.explore',film=m.FilmID,day=m.NextShow.date()) %}
+            <article class="movie-card">
+                <a class="cover" href="{{details}}" aria-label="{{title}}">
+                    {% if m.PosterURL %}<img src="{{m.PosterURL}}" alt="">{% else %}
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/></svg>
+                    {% endif %}
+                </a>
+                <div>
+                    <h3><a href="{{details}}"><bdi>{{title}}</bdi></a></h3>
+                    <small>{{m.DurationMin|num}} {{L('دقیقه','min')}}</small>
+                    <a class="next-show" href="{{details}}#schedule">{{L('سانس بعدی','Next show')}}
+                        <time datetime="{{m.NextShow.isoformat()}}">{{m.NextShow.date()|localdate}} · <bdi dir="ltr">{{m.NextShow|hhmm}}</bdi></time>
+                    </a>
+                    {% if session.username %}<button class="book-link" data-film-id="{{m.FilmID}}" data-movie-title="{{title}}">{{L('رزرو بلیت','Book tickets')}}</button>
+                    {% else %}<a class="book-link" href="{{url_for('login_page',book=m.FilmID)}}">{{L('ورود برای خرید','Login to book')}}</a>{% endif %}
+                </div>
+            </article>
+        {% else %}
+            <p>{{L('فعلاً سانسی برای رزرو نیست. فیلم‌های اکران آینده را ببینید.','No upcoming showtimes yet. Browse the upcoming releases.')}}</p>
+        {% endfor %}
+        </div>
+    </section>
+    <nav class="discover" aria-label="{{L('رتبه‌بندی فیلم‌ها','Movie charts')}}">
+        <a href="{{url_for('catalog.popular')}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l7-7 4 4 7-9M14 6h7v7"/></svg>{{L('پرفروش‌های ماه','Monthly best sellers')}}<span aria-hidden="true"></span></a>
+        <a href="{{url_for('catalog.stars')}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>{{L('برترین‌های تماشاگران','Audience favorites')}}<span aria-hidden="true"></span></a>
+    </nav>
+</div>
+{% endblock %}

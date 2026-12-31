@@ -76,7 +76,7 @@
         {% endif %}
     </div>
     <div class="checkout-links no-print">
-        <a href="/">{{L('رزرو بلیت دیگر','Book More Tickets')}}</a>
+        <a href="{{url_for('movie_list')}}">{{L('رزرو بلیت دیگر','Book More Tickets')}}</a>
         {% if is_staff %}<a href="/dashboard">{{L('داشبورد','View Dashboard')}}</a>{% endif %}
     </div>
 {% endblock %}

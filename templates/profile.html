@@ -80,7 +80,7 @@
         {{icon('next')}}
     </a>
 {% else %}
-    <p class="profile-empty">{{L('هنوز فیلمی به علاقه‌مندی‌ها اضافه نکرده‌اید.','No favorite movies yet.')}} <a href="{{url_for('index')}}">{{L('مشاهدهٔ فیلم‌ها','Browse movies')}}</a></p>
+    <p class="profile-empty">{{L('هنوز فیلمی به علاقه‌مندی‌ها اضافه نکرده‌اید.','No favorite movies yet.')}} <a href="{{url_for('movie_list')}}">{{L('مشاهدهٔ فیلم‌ها','Browse movies')}}</a></p>
 {% endfor %}
 </div>
 <h2>{{L('اعلان‌ها','Notifications')}}</h2>

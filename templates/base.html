@@ -54,7 +54,7 @@
                 <details class="quick-links" open>
                     <summary>{{L('دسترسی سریع','Quick links')}}</summary>
                     <nav aria-label="{{L('دسترسی سریع','Quick links')}}">
-                        <a href="{{url_for('index',_anchor='movies')}}">{{L('فیلم‌ها','Movies')}}</a>
+                        <a href="{{url_for('movie_list',_anchor='movies')}}">{{L('فیلم‌ها','Movies')}}</a>
                         <a href="{{url_for('catalog.explore',_anchor='schedule')}}">{{L('سانس‌ها','Showtimes')}}</a>
                         <a href="{{url_for('my_tickets',_anchor='tickets') if session.username else url_for('login_page',next='tickets')}}">{{L('بلیت‌های من','My Tickets')}}</a>
                     </nav>

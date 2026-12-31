@@ -122,7 +122,7 @@
 {% endfor %}
 </details>
 {% else %}<p>{{L('سانسی پیدا نشد.','No showtimes found.')}}
-{% if not count %}<a href="{{'/explore' if m else '/'}}">{{L('مشاهدهٔ همه','Browse all')}}</a>{% endif %}</p>{% endfor %}
+{% if not count %}<a href="{{'/explore' if m else url_for('movie_list')}}">{{L('مشاهدهٔ همه','Browse all')}}</a>{% endif %}</p>{% endfor %}
 </div>
 {% if m %}<h2 id="reviews">{{L('دیدگاه تماشاگران','Audience reviews')}}</h2>
 <p class="text-muted">{{L('بعد از ثبت ورود به سالن می‌توانید از ۱ تا ۱۰ امتیاز بدهید و نظرتان را بنویسید.','After check-in, rate the movie from 1 to 10 and leave a review.')}}</p>

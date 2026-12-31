@@ -1,0 +1,71 @@
+.landing-hero {
+  display:grid;grid-template-columns:46% 54%;align-items:center;position:relative;
+  background:#101932;border:1px solid #43516b;border-radius:24px;overflow:hidden;
+  color:#fff6e6;isolation:isolate;
+}
+.landing-hero img {width:100%;height:auto;align-self:end;z-index:-1}
+[dir=ltr] .landing-hero img {mask-image:linear-gradient(to right,transparent,black 12%)}
+.hero-copy {padding:clamp(1.6rem,4vw,3.6rem);padding-inline-end:0}
+.hero-brand {display:flex;gap:.75rem;align-items:center;font-weight:600;color:#efc37a}
+.hero-brand::before {content:"";width:32px;height:2px;background:currentColor}
+.hero-copy h1 {font-size:clamp(2rem,3.65vw,3.35rem);line-height:1.38;text-align:start;color:inherit;margin:.6rem 0}
+.hero-copy h1 span {color:#ffce80}
+.hero-copy p {max-width:25rem;line-height:1.95;color:#d9dfed;font-size:1rem}
+.hero-actions {display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.45rem}
+.hero-actions .btn {min-height:46px;border-radius:11px;font-size:.95rem}
+.hero-actions .btn-primary {background:#f5c575;border-color:#f5c575;color:#13192c}
+.hero-actions .btn-primary:hover:not(:disabled) {background:#ffdb9f;border-color:#ffdb9f}
+.hero-actions .btn-secondary {background:#ffffff08;color:#fdf4e6;border-color:#ffffff52}
+.hero-actions .btn-secondary:hover:not(:disabled) {color:#ffce80;border-color:#ffce80}
+.landing #movies {scroll-margin-top:calc(var(--nav-h) + 1rem)}
+.landing-heading,.landing-heading a,.discover a {display:flex;align-items:center;gap:.75rem}
+.landing-heading {justify-content:space-between;margin:1.9rem 0 1rem}
+.landing-heading h2 {font-size:1.35rem;padding-inline-start:.75rem;border-inline-start:4px solid var(--gold)}
+.landing-heading a,.book-link {font-weight:600;color:var(--gold);font-size:.9rem}
+.landing-heading span,.discover span {width:.5rem;height:.5rem;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-inline-end:.2rem}
+[dir=rtl] :is(.landing-heading,.discover) span {transform:rotate(-135deg)}
+.now-playing,.discover {display:grid;gap:1rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.now-playing>p {grid-column:1/-1;color:var(--muted)}
+.now-playing .movie-card {
+  display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;gap:1rem;
+  padding:.8rem;border-radius:16px;overflow-wrap:anywhere;
+}
+.now-playing .cover {display:grid;place-items:center;background:var(--canvas);border-radius:10px;overflow:hidden;aspect-ratio:2/3}
+.cover img {width:100%;height:100%;object-fit:cover;min-height:0}
+.cover .icon {color:var(--gold);width:40%;height:auto}
+.now-playing h3 {font-size:1rem;line-height:1.45;text-align:start}
+.now-playing small,.next-show {color:var(--muted);font-size:.8rem;line-height:1.7}
+.next-show {display:block;margin:.5rem 0 .3rem}
+.next-show time {display:block;color:var(--ink)}
+.book-link {display:inline-block;padding:.25rem 0}
+.now-playing a:not(.cover):hover,.book-link:hover,.landing-heading a:hover {text-decoration:underline;text-underline-offset:4px}
+.discover {grid-template-columns:1fr 1fr;margin-top:1.4rem}
+.discover a {border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:1rem 1.25rem;font-weight:600}
+.discover a:hover {border-color:var(--gold)}
+.discover .icon {color:var(--gold);width:25px;height:25px}
+.discover span {margin-inline-start:auto;color:var(--muted)}
+@media(max-width:1150px) {
+  .now-playing {gap:.7rem}
+  .now-playing .movie-card {grid-template-columns:1fr;align-content:start;gap:.7rem}
+  .now-playing .cover {width:100%;aspect-ratio:4/3}
+  .cover img {object-position:50% 30%}
+  .hero-copy {padding-inline-start:1.5rem}
+  .hero-copy h1 {font-size:2rem}
+  .hero-actions .btn {padding:0 .85rem;font-size:.88rem}
+}
+@media(max-width:720px) {
+  .landing-hero {grid-template-columns:1fr;text-align:center}
+  .hero-copy {padding:1.6rem .9rem 0}
+  .hero-brand,.hero-actions {justify-content:center}
+  .hero-brand::after {content:"";width:32px;height:2px;background:currentColor}
+  .hero-copy h1 {text-align:center}
+  .hero-copy p {margin:auto;font-size:.9rem}
+  .hero-actions {gap:.5rem;margin-top:1rem}
+  .hero-actions .btn {font-size:.82rem;padding:0 .7rem;min-height:42px}
+  .landing-hero img {max-width:425px;margin:-.5rem auto 0}
+  .landing-heading {margin-top:1.4rem}
+  .discover {grid-template-columns:1fr;gap:.7rem}
+  .now-playing {grid-template-columns:1fr}
+  .now-playing .cover {aspect-ratio:2/3}
+  .now-playing .movie-card {grid-template-columns:min(36%,120px) minmax(0,1fr)}
+}
