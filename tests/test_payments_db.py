@@ -19,7 +19,7 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
-import pyodbc
+from database import driver as pyodbc
 import pytest
 
 import database
@@ -107,8 +107,8 @@ class World:
         c.execute("SELECT PaymentID FROM Ticket WHERE Username IN (?, ?) AND PaymentID IS NOT NULL",
                   (self.user, self.other))
         payment_ids = [r[0] for r in c.fetchall()]
-        c.execute('DELETE A FROM Attempt A JOIN Orders O ON O.OrderID=A.OrderID WHERE O.Username=?',(self.user,))
-        c.execute('DELETE R FROM Refund R JOIN Ticket T ON T.QRCode=R.QRCode WHERE T.Username=?',(self.user,))
+        c.execute('DELETE FROM Attempt WHERE OrderID IN (SELECT OrderID FROM Orders WHERE Username=?)',(self.user,))
+        c.execute('DELETE FROM Refund WHERE QRCode IN (SELECT QRCode FROM Ticket WHERE Username=?)',(self.user,))
         c.execute('DELETE Notice WHERE Username=?',(self.user,))
         c.execute('DELETE AuditLog WHERE Actor=?',(self.user,))
         c.execute("DELETE FROM Ticket WHERE Username IN (?, ?)", (self.user, self.other))

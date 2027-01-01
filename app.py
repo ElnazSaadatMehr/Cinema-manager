@@ -10,7 +10,7 @@ from markupsafe import Markup
 from datetime import date, datetime
 from functools import wraps
 
-import pyodbc
+from database import POSTGRES, driver
 from flask import (Flask, Response, abort, flash, jsonify,
                    redirect, render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -42,6 +42,8 @@ app.logger.setLevel(logging.INFO)
 # Set your own with the SECRET_KEY environment variable. If it is missing, a random key
 # is generated at start-up: safe, but everybody is logged out whenever the app restarts.
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+if os.getenv('RENDER') and not os.getenv('SECRET_KEY'):
+    raise RuntimeError('SECRET_KEY is required on Render')
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_NAME'] = 'cinema_v5'
 # Set SESSION_COOKIE_SECURE=1 when the site is served over HTTPS.
@@ -256,7 +258,7 @@ def maybe_sweep(conn):
         expired = payments.expire_stale_pending(conn)
         if expired:
             app.logger.info('Expired %s stale pending payment(s)', expired)
-    except pyodbc.Error:
+    except driver.Error:
         app.logger.exception('Could not expire stale pending payments')
 
 
@@ -298,6 +300,10 @@ def _ticket_select(extra_where=''):
 
 # ---------------------------------------------------------------- public pages
 
+@app.get('/healthz')
+def health():
+    return 'ok'
+
 @app.route('/')
 def index():
     # Existing search and seat-selection links still point at the root URL.
@@ -338,13 +344,13 @@ def movie_list():
 
         # Build dynamic query based on filters (only fixed text is added to the SQL;
         # the user's values always travel as ? parameters)
-        sql = """
+        sql = f"""
             SELECT M.FilmID, M.Title, M.AgeRating, M.DurationMin, M.Director,
                    MAX(M.PosterURL) PosterURL, MAX(M.BannerURL) BannerURL, MAX(M.MovieStatus) MovieStatus,
                    MAX(M.PersianTitle) PersianTitle,
                    (SELECT AVG(CAST(Score AS float)) FROM Review WHERE FilmID=M.FilmID AND Hidden=0) Stars,
                    (SELECT MIN(S.Price) FROM [Session] S WHERE S.FilmID=M.FilmID AND S.Cancelled=0
-                     AND CAST(S.ShowDate AS datetime)+CAST(S.StartTime AS datetime)>GETDATE()) MinPrice,
+                     AND {SESSION_STARTS_AT}>GETDATE()) MinPrice,
                    STRING_AGG(G.Genre, ', ') AS Genre
             FROM Movie M
             LEFT JOIN MovieGenre G ON M.FilmID = G.FilmID
@@ -457,12 +463,12 @@ def register():
                 INSERT INTO [User] (Username, Password, Role, Email, FirstName, LastName)
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (username, hashed_pw, role, email or None, first_name, last_name))
-    except pyodbc.IntegrityError:
+    except driver.IntegrityError:
         # Someone registered the same username/email between our check and the INSERT
         app.logger.warning('Registration integrity error', exc_info=True)
         flash('Username or email already exists. Please try different values.', 'error')
         return redirect(url_for('register_page'))
-    except pyodbc.Error:
+    except driver.Error:
         app.logger.exception('Registration database error')
         flash('Database error occurred. Please try again later.', 'error')
         return redirect(url_for('register_page'))
@@ -488,9 +494,10 @@ def login():
 
     with db() as conn:
         cursor = conn.cursor()
-        cursor.execute("""SELECT Username, Password, Role, FirstName, AuthVersion, TwoFactor
-                       FROM [User] WHERE Username = ? OR (PhoneVerified=1 AND Phone=? AND
-                       NOT EXISTS(SELECT 1 FROM [User] WHERE Username=?))""",(username,username,username))
+        match = 'lower(Username) = lower(?)' if POSTGRES else 'Username = ?'
+        cursor.execute(f"""SELECT Username, Password, Role, FirstName, AuthVersion, TwoFactor
+                       FROM [User] WHERE {match} OR (PhoneVerified=1 AND Phone=? AND
+                       NOT EXISTS(SELECT 1 FROM [User] WHERE {match}))""",(username,username,username))
         user = cursor.fetchone()
 
     if user and check_password_hash(user[1], password):
@@ -664,13 +671,13 @@ def book_ticket():
             oid=orders.reserve(conn.cursor(),(cinema_id,hall_number,show_date,start_time),
                                seat_pairs,MAX_OPEN_RESERVATIONS,request.form)
 
-    except pyodbc.IntegrityError:
+    except driver.IntegrityError:
         # UX_Ticket_ActiveSeat fired — a concurrent request took one of the seats
         app.logger.warning('Booking integrity error (race condition)', exc_info=True)
         flash('One or more seats were just taken by someone else. '
               'Please go back and choose different seats.', 'error')
         return redirect(url_for('index'))
-    except pyodbc.Error:
+    except driver.Error:
         app.logger.exception('Booking database error')
         flash('A database error occurred. Please try again later.', 'error')
         return redirect(url_for('index'))
@@ -806,8 +813,8 @@ def payment_result(reference):
         cursor.execute(f"""
             SELECT P.Reference, P.PaymentStatus, P.Amount, P.PaymentDate, P.CompletedDate,
                    P.FailureReason,
-                   (SELECT TOP 1 PM.MethodType FROM PaymentMethod PM
-                    WHERE PM.PaymentID = P.PaymentID ORDER BY PM.MethodType) AS Method,
+                   (SELECT MIN(PM.MethodType) FROM PaymentMethod PM
+                    WHERE PM.PaymentID = P.PaymentID) AS Method,
                    T.QRCode AS TicketID, T.TicketStatus, T.RowNo, T.SeatNo, T.HallNumber,
                    T.ShowDate, T.StartTime, M.Title, M.PersianTitle, M.PosterURL, C.CinemaName
             FROM Payment P
@@ -965,7 +972,7 @@ def debug_db_test():
         Movies: {movie_count}<br>
         Cinemas: {cinema_count}<br>
         """
-    except pyodbc.Error as e:
+    except driver.Error as e:
         return f"Database query failed: {e}"
     finally:
         conn.close()

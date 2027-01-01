@@ -4,4 +4,7 @@ __pycache__/
 .ruff_cache/
 *.pyc
 .env
+.env.*
+*.bak
+*.dump
 static/media/

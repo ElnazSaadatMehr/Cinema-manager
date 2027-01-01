@@ -11,12 +11,12 @@ from flask import (Blueprint, abort, flash, redirect, render_template, request,
 
 import payments
 from ticket_pdf import render_ticket
-from database import db, SESSION_STARTS_AT
+from database import db, SESSION_STARTS_AT, POSTGRES
 
 bp = Blueprint('orders', __name__)
 SHOW = """JOIN [Session] S ON T.CinemaID=S.CinemaID AND T.HallNumber=S.HallNumber
  AND T.ShowDate=S.ShowDate AND T.StartTime=S.StartTime"""
-# Use the showtime and SQL Server clock for both the page and the locked refund check.
+# Use the showtime and database clock for both the page and the locked refund check.
 REFUND_RATE = f"""CASE
     WHEN T.TicketStatus<>'Paid' OR T.CheckedAt IS NOT NULL THEN 0
     WHEN S.Cancelled=1 OR {SESSION_STARTS_AT}>=DATEADD(hour,24,SYSDATETIME()) THEN 100
@@ -64,9 +64,8 @@ def notify(c, name, body):
 
 def expire(c):
     c.execute("""UPDATE Orders SET State='Expired' WHERE State='Reserved' AND ExpiresAt<=SYSDATETIME()""")
-    c.execute("""UPDATE T SET TicketStatus='Failed', ReleasedAs='Expired'
-      FROM Ticket T JOIN Orders O ON O.OrderID=T.OrderID
-      WHERE T.TicketStatus='Reserved' AND O.State='Expired'""")
+    c.execute("""UPDATE Ticket SET TicketStatus='Failed', ReleasedAs='Expired'
+      WHERE TicketStatus='Reserved' AND OrderID IN (SELECT OrderID FROM Orders WHERE State='Expired')""")
 
 
 def reserve(c, show, pairs, cap, form):
@@ -115,8 +114,10 @@ def reserve(c, show, pairs, cap, form):
         discount = min(coupon[1], round(total*coupon[0]/100,2))
     gift = form.get('gift','').strip() or None
     if gift:
-        c.execute('SELECT Username FROM [User] WHERE Username=?',(gift,))
-        require(c.fetchone(), 'گیرنده هدیه پیدا نشد.')
+        c.execute('SELECT Username FROM [User] WHERE lower(Username)=lower(?)',(gift,))
+        recipient=c.fetchone()
+        require(recipient, 'گیرنده هدیه پیدا نشد.')
+        gift=recipient[0]
     snack = form.get('snack') or None
     extra = SNACKS.get(snack,0)
     require(not snack or extra, 'خوراکی نامعتبر')
@@ -214,6 +215,13 @@ def checkout(oid):
 def refund(tid):
     with db() as conn:
         c = conn.cursor()
+        if POSTGRES:
+            # Re-read the DB clock after acquiring locks (including concurrent refunds).
+            c.execute("""SELECT OrderID FROM Orders WHERE OrderID IN
+                         (SELECT OrderID FROM Ticket WHERE QRCode=? AND Username=?) FOR UPDATE""",
+                      (tid,session['username']))
+            c.execute("SELECT QRCode FROM Ticket WHERE QRCode=? AND Username=? FOR UPDATE",
+                      (tid,session['username']))
         c.execute(f"""SELECT T.Username,P.Amount,{REFUND_RATE} AS RefundRate,
              T.OrderID FROM Ticket T WITH(UPDLOCK) {SHOW} JOIN Payment P ON T.PaymentID=P.PaymentID
              WHERE T.QRCode=? AND T.Username=? AND T.CheckedAt IS NULL AND T.TicketStatus='Paid'""",

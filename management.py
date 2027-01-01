@@ -2,8 +2,11 @@
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import uuid
+import io
+import os
+from media_storage import upload_jpeg, StorageError
 
-import pyodbc
+from database import POSTGRES, driver
 from PIL import Image,UnidentifiedImageError
 from flask import (Blueprint, session, abort, flash, render_template, request, redirect,
                    current_app, url_for)
@@ -12,6 +15,8 @@ from database import db, SESSION_STARTS_AT
 from localization import iso_date, month_key, lang, digits
 
 bp=Blueprint('manage',__name__)
+SESSION_ENDS_AT = ("(S.ShowDate + S.EndTime)" if POSTGRES else
+                   "CAST(S.ShowDate AS datetime)+CAST(S.EndTime AS datetime)")
 
 
 @bp.route('/entry',methods=['GET','POST'])
@@ -25,9 +30,11 @@ def entry():
         clause,args=scope()
         with db() as conn:
             c=conn.cursor()
+            opens = (f"{SESSION_STARTS_AT} - interval '60 minutes'" if POSTGRES else
+                     f"DATEADD(minute,-60,{SESSION_STARTS_AT})")
             ticket=c.execute(f"""SELECT T.*,M.Title,C.CinemaName,S.Cancelled,
-                CASE WHEN GETDATE() BETWEEN DATEADD(minute,-60,{SESSION_STARTS_AT})
-                AND CAST(S.ShowDate AS datetime)+CAST(S.EndTime AS datetime) THEN 1 ELSE 0 END InTime
+                CASE WHEN GETDATE() BETWEEN {opens}
+                AND {SESSION_ENDS_AT} THEN 1 ELSE 0 END InTime
                 FROM Ticket T WITH(UPDLOCK) {SHOW} JOIN Movie M ON M.FilmID=S.FilmID
                 JOIN Cinema C ON C.CinemaID=T.CinemaID WHERE T.QRCode=? AND {clause}""",(tid,)+args).fetchone()
             if not ticket or ticket.TicketStatus!='Paid' or ticket.Cancelled:
@@ -52,9 +59,16 @@ def image_url(key):
     with Image.open(f.stream) as im:
         require(im.width*im.height<=16000000,'تصویر بزرگ است')
         im.thumbnail((1800,1800))
+        name=uuid.uuid4().hex+'.jpg'
+        if os.getenv('RENDER') or os.getenv('SUPABASE_URL') or os.getenv('SUPABASE_STORAGE_KEY'):
+            data=io.BytesIO()
+            im.convert('RGB').save(data,format='JPEG',quality=90)
+            try:
+                return upload_jpeg(name,data.getvalue())
+            except StorageError as exc:
+                raise Invalid(lang('ذخیرهٔ تصویر در سرور ممکن نشد.','Image upload failed.')) from exc
         folder=Path(current_app.static_folder)/'media'
         folder.mkdir(exist_ok=True)
-        name=uuid.uuid4().hex+'.jpg'
         im.convert('RGB').save(folder/name,quality=90)
         return '/static/media/'+name
 
@@ -109,7 +123,7 @@ def schedule(c,cinema,f):
         require(moment>datetime.now(),'سانس باید در آینده باشد.')
         conflict=c.execute(f"""SELECT StartTime FROM [Session] S WITH(UPDLOCK,HOLDLOCK)
            WHERE CinemaID=? AND HallNumber=? AND ShowID<>? AND Cancelled=0
-           AND {SESSION_STARTS_AT}<? AND CAST(S.ShowDate AS datetime)+CAST(S.EndTime AS datetime)>?""",
+           AND {SESSION_STARTS_AT}<? AND {SESSION_ENDS_AT}>?""",
            (cinema,hall,key or -1,datetime.combine(day,end.time())+timedelta(minutes=row[0]),
             moment-timedelta(minutes=row[0]))).fetchone()
         require(not conflict,f'تداخل سانس یا زمان نظافت در {day}')
@@ -150,9 +164,16 @@ def save_layout(c,cid,f):
         if ticket:
             raise Invalid(lang(f'ردیف {digits(ticket[0])}، صندلی {digits(ticket[1])} سابقهٔ بلیت دارد و قابل حذف نیست.',
                                f'Row {ticket[0]}, seat {ticket[1]} has ticket history and cannot be removed.'))
-        c.execute(f'DELETE A FROM Seat A {outside}',params)
-    c.execute(f"""WITH nums AS (SELECT TOP (60) ROW_NUMBER() OVER(ORDER BY object_id) n FROM sys.all_objects ORDER BY object_id)
-        INSERT Seat(CinemaID,HallNumber,RowNo,SeatNo,SeatType)
+        if POSTGRES:
+            c.execute(f"""WITH sizes(r,n) AS (VALUES {limits})
+                DELETE FROM Seat A WHERE A.CinemaID=? AND A.HallNumber=? AND NOT EXISTS
+                (SELECT 1 FROM sizes L WHERE L.r=A.RowNo AND A.SeatNo<=L.n)""",params)
+        else:
+            c.execute(f'DELETE A FROM Seat A {outside}',params)
+    nums = ('SELECT generate_series(1,60) n' if POSTGRES else
+            'SELECT TOP (60) ROW_NUMBER() OVER(ORDER BY object_id) n FROM sys.all_objects ORDER BY object_id')
+    c.execute(f"""WITH nums AS ({nums})
+        INSERT INTO Seat(CinemaID,HallNumber,RowNo,SeatNo,SeatType)
         SELECT ?,?,L.R,B.n,'Normal' FROM (VALUES {limits}) L(R,N) JOIN nums B ON B.n<=L.N
         WHERE NOT EXISTS (SELECT 1 FROM Seat A WHERE A.CinemaID=? AND A.HallNumber=? AND A.RowNo=L.R AND A.SeatNo=B.n)""",
         key+params)
@@ -195,6 +216,9 @@ def change(c,admin,ids):
         hall,r,n=map(int,(f['hall'],f['row'],f['number']))
         require(hall>0 and 1<=r<=60 and 1<=n<=60 and f['kind'] in ('Normal','VIP','Wheelchair','Special'),'صندلی نامعتبر')
         identity=(cid,hall,r,n)
+        if POSTGRES:
+            c.execute("SELECT Capacity FROM Hall WHERE CinemaID=? AND HallNumber=? FOR UPDATE",(cid,hall))
+            c.execute("SELECT SeatNo FROM Seat WHERE CinemaID=? AND HallNumber=? AND RowNo=? AND SeatNo=? FOR UPDATE",identity)
         if 'enabled' not in f:
             require(not c.execute(f"""SELECT TOP 1 QRCode FROM Ticket T {SHOW} WHERE T.CinemaID=? AND T.HallNumber=?
                 AND RowNo=? AND SeatNo=? AND TicketStatus<>'Failed' AND {SESSION_STARTS_AT}>GETDATE()""",identity).fetchone(),
@@ -214,15 +238,16 @@ def change(c,admin,ids):
         require(c.rowcount==1,'سانس نامعتبر')
     elif action=='cancel':
         key=int(f['show'])
-        c.execute(f"""UPDATE S SET Cancelled=1 FROM [Session] S WHERE S.CinemaID=? AND ShowID=?
+        update = 'UPDATE sessions S SET Cancelled=1' if POSTGRES else 'UPDATE S SET Cancelled=1 FROM [Session] S'
+        c.execute(f"""{update} WHERE S.CinemaID=? AND ShowID=?
           AND S.Cancelled=0 AND {SESSION_STARTS_AT}>GETDATE()""",(cid,key))
         require(c.rowcount==1,'سانس فعال پیدا نشد')
         c.execute(f"""INSERT Notice(Username,Body) SELECT DISTINCT T.Username,CONCAT(N'لغو سانس؛ برای استرداد به بلیت مراجعه کنید: ',S.ShowDate,' ',S.StartTime)
                    FROM Ticket T {SHOW} WHERE S.ShowID=? AND T.TicketStatus<>'Failed'""",(key,))
-        c.execute(f"""UPDATE O SET State='Cancelled' FROM Orders O JOIN Ticket T ON T.OrderID=O.OrderID
-                   {SHOW} WHERE S.ShowID=? AND O.State='Reserved'""",(key,))
-        c.execute(f"""UPDATE T SET TicketStatus='Failed',ReleasedAs='Cancelled' FROM Ticket T {SHOW}
-                   WHERE S.ShowID=? AND T.TicketStatus='Reserved'""",(key,))
+        c.execute(f"""UPDATE Orders SET State='Cancelled' WHERE State='Reserved' AND OrderID IN
+                   (SELECT T.OrderID FROM Ticket T {SHOW} WHERE S.ShowID=?)""",(key,))
+        c.execute(f"""UPDATE Ticket SET TicketStatus='Failed',ReleasedAs='Cancelled' WHERE TicketStatus='Reserved'
+                   AND QRCode IN (SELECT T.QRCode FROM Ticket T {SHOW} WHERE S.ShowID=?)""",(key,))
         detail=key
     elif action=='coupon':
         vals=tuple(int(f[k]) for k in ['percent','limit','min','uses','userlimit'])
@@ -254,7 +279,7 @@ def manage():
         if request.method=='POST':
             try:
                 change(c,admin,ids)
-            except (ValueError,Invalid,pyodbc.Error,UnidentifiedImageError) as e:
+            except (ValueError,Invalid,driver.Error,UnidentifiedImageError) as e:
                 conn.rollback()
                 current_app.logger.warning('Management validation',exc_info=True)
                 flash(str(e) if isinstance(e,Invalid) else 'اطلاعات نامعتبر، تکراری یا ناسازگار است.','error')
@@ -281,7 +306,7 @@ def manage():
           FROM [Session] S JOIN Hall H ON S.CinemaID=H.CinemaID AND S.HallNumber=H.HallNumber
           JOIN Movie M ON M.FilmID=S.FilmID WHERE {clause} ORDER BY ShowDate DESC,StartTime""").fetchall()
         sales=c.execute(f"""SELECT CAST(P.CompletedDate AS date) SaleDay, C.CinemaName,M.Title,
-          (SELECT TOP 1 MethodType FROM PaymentMethod WHERE PaymentID=P.PaymentID) Method,
+          (SELECT MIN(MethodType) FROM PaymentMethod WHERE PaymentID=P.PaymentID) Method,
           P.Amount,COALESCE(R.Amount,0) Returned,T.OrderID,T.QRCode
           FROM Ticket T {SHOW} JOIN Payment P ON T.PaymentID=P.PaymentID JOIN Cinema C ON C.CinemaID=S.CinemaID
           JOIN Movie M ON M.FilmID=S.FilmID LEFT JOIN Refund R ON R.QRCode=T.QRCode

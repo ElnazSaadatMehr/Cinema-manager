@@ -2,7 +2,7 @@
 from datetime import date, datetime, time
 from decimal import Decimal
 
-import pyodbc
+from database import driver as pyodbc
 import pytest
 from werkzeug.security import generate_password_hash
 
@@ -160,7 +160,8 @@ def test_expire_stale_pending(fake_db):
     assert payments.expire_stale_pending(fake_db, minutes=10) == 2
     update = fake_db.sql_containing('UPDATE Payment')[0]
     assert update[1] == (-10,) and 'PENDING_EXPIRED' in update[0]
-    assert "SET T.TicketStatus = 'Failed'" in fake_db.sql_containing('UPDATE T')[0][0]
+    release = fake_db.sql_containing('UPDATE Ticket')[0][0]
+    assert "SET TicketStatus = 'Failed'" in release and "WHERE TicketStatus = 'Pending'" in release
     assert fake_db.commits == 1
 
 
@@ -311,7 +312,7 @@ def test_register_handles_a_race_between_check_and_insert(client, fake_db):
 
 
 def test_login_success_uses_the_name_stored_in_the_database(client, fake_db):
-    fake_db.on('FROM [User] WHERE Username = ?',
+    fake_db.on('SELECT Username, Password, Role, FirstName',
                [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')])
     guest_token(client)
     resp = post(client, '/login', {'username': 'user01', 'password': 'secret1'})   # typed in lower case
@@ -322,7 +323,7 @@ def test_login_success_uses_the_name_stored_in_the_database(client, fake_db):
 
 def test_login_wrong_password_and_unknown_user_give_the_same_message(client, fake_db):
     guest_token(client)
-    fake_db.on('FROM [User] WHERE Username = ?', [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')])
+    fake_db.on('SELECT Username, Password, Role, FirstName', [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')])
     post(client, '/login', {'username': 'user01', 'password': 'wrong'})
     fake_db.responses.clear()
     post(client, '/login', {'username': 'ghost', 'password': 'wrong'})
@@ -335,7 +336,7 @@ def test_login_is_blocked_after_too_many_failures(client, fake_db, app_module):
         post(client, '/login', {'username': 'user01', 'password': 'wrong'})
     queries_before = len(fake_db.executed)
     # even the CORRECT password is refused now, and the database is not asked at all
-    fake_db.on('FROM [User] WHERE Username = ?', [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')])
+    fake_db.on('SELECT Username, Password, Role, FirstName', [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')])
     post(client, '/login', {'username': 'user01', 'password': 'secret1'})
     assert 'Too many failed login attempts' in flashes(client)[-1]
     assert len(fake_db.executed) == queries_before
@@ -346,7 +347,7 @@ def test_successful_login_resets_the_failure_counter(client, fake_db, app_module
     user = [('User01', generate_password_hash('secret1'), 'Customer', 'Ali')]
     for _ in range(app_module.LOGIN_MAX_FAILURES - 1):
         post(client, '/login', {'username': 'user01', 'password': 'wrong'})
-    fake_db.on('FROM [User] WHERE Username = ?', user)
+    fake_db.on('SELECT Username, Password, Role, FirstName', user)
     post(client, '/login', {'username': 'user01', 'password': 'secret1'})
     assert app_module._failed_logins == {}
 

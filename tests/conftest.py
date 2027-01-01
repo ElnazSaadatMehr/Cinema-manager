@@ -11,6 +11,16 @@ from collections import namedtuple
 
 import pytest
 
+
+def pytest_configure():
+    if os.getenv('DATABASE_URL'):
+        from psycopg.conninfo import conninfo_to_dict
+        config = conninfo_to_dict(os.environ['DATABASE_URL'])
+        if (config.get('host') not in ('127.0.0.1','localhost','::1')
+                or config.get('hostaddr') or config.get('service')
+                or config.get('dbname') != 'cinema_test' or os.getenv('PGHOSTADDR')):
+            raise pytest.UsageError('Use only local PostgreSQL cinema_test for tests')
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)

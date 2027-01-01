@@ -17,7 +17,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
                    request, session, url_for)
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import db, SESSION_STARTS_AT
+from database import db, SESSION_STARTS_AT, POSTGRES
 from orders import SHOW, require, signed, expire
 import payments
 
@@ -60,7 +60,15 @@ def valid_session():
 
 
 def deliver(address,phone,body):
-    if address and os.getenv('SMTP_HOST'):
+    if address and os.getenv('RESEND_API_KEY'):
+        payload=json.dumps({'from':os.environ['SMTP_FROM'],'to':[address],
+                            'subject':'CinemaOnline','text':body}).encode()
+        req=urllib.request.Request('https://api.resend.com/emails',payload,
+            {'Content-Type':'application/json','Authorization':'Bearer '+os.environ['RESEND_API_KEY'],
+             'User-Agent':'CinemaOnline/1.0'})
+        with urllib.request.urlopen(req,timeout=8):
+            pass
+    elif address and os.getenv('SMTP_HOST'):
         msg=EmailMessage()
         msg['Subject']='CinemaOnline'
         msg['From']=os.environ['SMTP_FROM']
@@ -176,8 +184,8 @@ def profile():
             verified=bool(user.Verified and email==user.Email)
             c.execute("""UPDATE [User] SET FirstName=?,LastName=?,Phone=?,Email=?,Verified=?,PhoneVerified=?,
                 TwoFactor=?,Password=?,AuthVersion=AuthVersion+1 WHERE Username=?""",
-                (first,last,phone,email,verified,bool(user.PhoneVerified and phone==user.Phone),
-                 verified and 'two' in form,generate_password_hash(password) if password else user.Password,name))
+                (first,last,phone,email,int(verified),int(bool(user.PhoneVerified and phone==user.Phone)),
+                 int(verified and 'two' in form),generate_password_hash(password) if password else user.Password,name))
             c.execute('DELETE Challenge WHERE Username=?',(name,))
             session['first_name']=first
             session['version']=user.AuthVersion+1
@@ -185,10 +193,10 @@ def profile():
         history=c.execute(f"""SELECT O.OrderID,O.CreatedAt,O.State,O.Total,O.Discount,
                    Items.Seats,Items.ShowAt,M.Title,M.PersianTitle,M.PosterURL
             FROM Orders O
-            OUTER APPLY (
-                SELECT COUNT(*) Seats,MIN(S.FilmID) FilmID,MIN({SESSION_STARTS_AT}) ShowAt
-                FROM Ticket T {SHOW} WHERE T.OrderID=O.OrderID
-            ) Items
+            LEFT JOIN (
+                SELECT T.OrderID,COUNT(*) Seats,MIN(S.FilmID) FilmID,MIN({SESSION_STARTS_AT}) ShowAt
+                FROM Ticket T {SHOW} GROUP BY T.OrderID
+            ) Items ON Items.OrderID=O.OrderID
             LEFT JOIN Movie M ON M.FilmID=Items.FilmID
             WHERE O.Username=? OR (O.GiftTo=? AND O.State='Paid')
             ORDER BY O.CreatedAt DESC""",(name,name)).fetchall()
@@ -232,14 +240,19 @@ def run_jobs():
           SELECT Username,CONCAT(N'پایان مهلت پرداخت نزدیک است: /order/',OrderID),CONCAT('pay:',OrderID)
           FROM Orders WHERE State='Reserved' AND ExpiresAt<DATEADD(minute,4,GETDATE())
           AND NOT EXISTS(SELECT 1 FROM Notice WHERE ReminderKey=CONCAT('pay:',OrderID))""")
-        c.execute(f"""DECLARE @alerts TABLE(u nvarchar(50),b nvarchar(1000));
-          DELETE W OUTPUT deleted.Username,N'صندلی آزاد شد؛ سانس‌های فیلم را بررسی کنید.'
-          INTO @alerts FROM Waitlist W JOIN [Session] S ON W.ShowID=S.ShowID
-          WHERE S.Cancelled=0 AND {SESSION_STARTS_AT}>GETDATE() AND EXISTS(SELECT 1 FROM Seat A
+        available=f"""S.Cancelled=0 AND {SESSION_STARTS_AT}>GETDATE() AND EXISTS(SELECT 1 FROM Seat A
           WHERE A.Enabled=1 AND A.CinemaID=S.CinemaID AND A.HallNumber=S.HallNumber AND NOT EXISTS(
           SELECT 1 FROM Ticket T WHERE T.CinemaID=A.CinemaID AND T.HallNumber=A.HallNumber AND T.RowNo=A.RowNo
-          AND T.SeatNo=A.SeatNo AND T.ShowDate=S.ShowDate AND T.StartTime=S.StartTime AND T.TicketStatus<>'Failed'));
-          INSERT Notice(Username,Body) SELECT u,b FROM @alerts""")
+          AND T.SeatNo=A.SeatNo AND T.ShowDate=S.ShowDate AND T.StartTime=S.StartTime AND T.TicketStatus<>'Failed'))"""
+        message='صندلی آزاد شد؛ سانس‌های فیلم را بررسی کنید.'
+        if POSTGRES:
+            c.execute(f"""WITH alerts AS (DELETE FROM Waitlist W USING sessions S
+              WHERE W.ShowID=S.ShowID AND {available} RETURNING W.Username)
+              INSERT INTO Notice(Username,Body) SELECT Username,? FROM alerts""",(message,))
+        else:
+            c.execute(f"""DECLARE @alerts TABLE(u nvarchar(50));
+              DELETE W OUTPUT deleted.Username INTO @alerts FROM Waitlist W JOIN [Session] S ON W.ShowID=S.ShowID
+              WHERE {available}; INSERT Notice(Username,Body) SELECT u,? FROM @alerts""",(message,))
         rows=c.execute("""SELECT TOP 50 N.ID,N.Body,CASE WHEN U.Verified=1 THEN U.Email END,
           CASE WHEN U.PhoneVerified=1 THEN U.Phone END FROM Notice N JOIN [User] U ON U.Username=N.Username
           WHERE N.Sent=0 ORDER BY N.ID""").fetchall()
@@ -252,6 +265,10 @@ def run_jobs():
 
 if __name__=='__main__':
     import logging
+    import sys
+    if '--once' in sys.argv:
+        run_jobs()
+        sys.exit(0)
     while True:
         try:
             run_jobs()

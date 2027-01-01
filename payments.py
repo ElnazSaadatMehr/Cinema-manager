@@ -249,10 +249,9 @@ def expire_stale_pending(conn, minutes=None):
         """, (-minutes,))
         expired = cur.rowcount
         cur.execute("""
-            UPDATE T SET T.TicketStatus = 'Failed'
-            FROM Ticket T
-            JOIN Payment P ON P.PaymentID = T.PaymentID
-            WHERE T.TicketStatus = 'Pending' AND P.PaymentStatus = 'Failed'
+            UPDATE Ticket SET TicketStatus = 'Failed'
+            WHERE TicketStatus = 'Pending' AND PaymentID IN
+              (SELECT PaymentID FROM Payment WHERE PaymentStatus = 'Failed')
         """)
         conn.commit()
         return expired
