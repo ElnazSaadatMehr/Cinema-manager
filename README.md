@@ -1,5 +1,10 @@
 # CinemaOnline
 
+**[راهنمای استقرار رایگان روی Render و Supabase و انتقال داده‌ها](DEPLOY-FA.md)**
+
+With `DATABASE_URL` the app uses PostgreSQL via psycopg 3. Without it, the
+Windows installation below uses SQL Server. The Docker image targets PostgreSQL.
+
 **نسخهٔ جدید: ابتدا [راهنمای فارسی نصب و تغییرات](UPGRADE-FA.md) را بخوانید. اسکریپت `05_cinema.sql` الزامی است. توضیحات قدیمی پرداخت تکی و سقف رزرو در ادامه مربوط به نسخهٔ ۰۴ هستند.**
 
 A cinema ticket booking web app (university project). Flask + Microsoft SQL Server.

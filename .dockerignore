@@ -1,0 +1,11 @@
+.git
+.github
+.env*
+.venv
+**/__pycache__
+static/media
+tests
+database
+*.bak
+*.dump
+*.pem
